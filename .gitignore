@@ -1,0 +1,15 @@
+# API Keys - NEVER COMMIT
+.env
+*.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Logs
+*.log

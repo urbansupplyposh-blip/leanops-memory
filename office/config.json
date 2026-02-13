@@ -1,0 +1,59 @@
+{
+  "agents": {
+    "john": {
+      "name": "John",
+      "role": "VP",
+      "emoji": "🫡",
+      "provider": "openclaw_default",
+      "model": "anthropic/claude-opus-4-6",
+      "apiKeyEnv": null,
+      "tokenCap": 550,
+      "configured": true
+    },
+    "bobby": {
+      "name": "Bobby",
+      "role": "Analyst",
+      "emoji": "📊",
+      "provider": "ollama",
+      "model": "llama3.2:latest",
+      "apiKeyEnv": null,
+      "ollamaHost": "http://localhost:11434",
+      "tokenCap": 650,
+      "configured": true
+    },
+    "maria": {
+      "name": "Maria",
+      "role": "Bookkeeper",
+      "emoji": "📝",
+      "provider": "ollama",
+      "model": "llama3.2:latest",
+      "apiKeyEnv": null,
+      "ollamaHost": "http://localhost:11434",
+      "tokenCap": 350,
+      "configured": true
+    },
+    "tim": {
+      "name": "Tim",
+      "role": "Tech Lead",
+      "emoji": "⚙️",
+      "provider": "openrouter",
+      "model": "openai/gpt-5.2-codex",
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "tokenCap": 450,
+      "configured": false
+    },
+    "don": {
+      "name": "Don",
+      "role": "CEO",
+      "emoji": "👔",
+      "provider": "human",
+      "model": null,
+      "configured": true,
+      "isHuman": true
+    }
+  },
+  "settings": {
+    "ollamaHost": "http://localhost:11434",
+    "openrouterBaseUrl": "https://openrouter.ai/api/v1"
+  }
+}
