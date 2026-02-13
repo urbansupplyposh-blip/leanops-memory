@@ -1,48 +1,48 @@
 # Current Context
-**Updated:** 2026-02-13 16:00
+**Updated:** 2026-02-13 16:26
 
-## Active Focus
-- Office UI Revamp - IN PROGRESS
-- Meetings Tab Enhancement - IN PROGRESS
+## ⚠️ COST POLICY (CRITICAL)
 
-## Team Status
-- Bobby: ✅ Specs complete, available
-- Maria: ✅ Documentation complete, available
-- Tim: 🔨 Implementing code changes
-- John: ✅ Approved both projects
+| Agent | Tasks | Model | Cost |
+|-------|-------|-------|------|
+| 📊 **Bobby** | Analysis, specs, low-processing work | Ollama (local) | FREE |
+| 📝 **Maria** | Documentation, Ledger updates | Ollama (local) | FREE |
+| ⚙️ **Tim** | ALL coding tasks | OpenRouter Codex | $$ |
+| 🫡 **John** | FINAL REVIEW ONLY | Claude 4.6 | $$$ |
+
+**John computes ONLY when necessary** - highest API cost.
+
+## Task Routing
+
+### Bobby handles:
+- Analysis and research
+- Implementation specs
+- Low-effort reasoning
+- Meeting summaries
+
+### Tim handles:
+- ALL code writing
+- Technical implementation
+- Bug fixes
+- Site monitoring
+
+### John handles:
+- Final approval/rejection ONLY
+- Quality gate (not creation)
+- Escalations from team
 
 ## Active Projects
+1. Office UI Revamp - IN PROGRESS
+2. Meetings Tab - IN PROGRESS
+3. Site Monitoring - ✅ ACTIVE (Tim autonomous)
 
-### 1. Office UI Revamp
-**Status:** In Progress
-**Files:** `ledger/projects/2026-02-13_office-revamp-implementation.md`
-**Components:**
-- Pixelated Navigation Bar
-- Customizable Taskbar
-- 2D Pixel Art Icons
-- Notification System
-- File Explorer
+## Team Status
+- Bobby: Available (cheap processing)
+- Maria: Available (documentation)
+- Tim: Implementing + monitoring site
+- John: Standing by (called only for final review)
 
-### 2. Meetings Tab + Autonomy
-**Status:** In Progress
-**Files:** `ledger/projects/2026-02-13_meetings-tab-implementation.md`
-**Features:**
-- Real-time meeting updates
-- Contribution tracking
-- Autonomy policy for team floor
-
-## Policy: Immediate Implementation
-When Don approves a task:
-1. Team Floor (Bobby, Maria, Tim) immediately starts work
-2. Bobby creates specs
-3. Maria documents to Ledger
-4. Tim implements
-5. John reviews final output
-
-## Recent Decisions
-- ✅ Office UI Revamp approved + started
-- ✅ Meetings Tab approved + started
-- ✅ Employee Autonomy Policy active
-
-## Blockers
-- None
+## Recent Policy Updates
+- ✅ Tim monitors site every 20 min (autonomous)
+- ✅ Cost optimization: John only at final gate
+- ✅ Bobby handles all low-processing tasks
