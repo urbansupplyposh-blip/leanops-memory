@@ -146,6 +146,12 @@ def run_workflow(task):
     print("⚙️ Tim implementing...")
     tim_resp = call_ollama("Tim", "Tech Lead", f"Write JavaScript code (a single function or component) that implements: {topic}. Output ONLY the code, no explanation.")
     
+    # Waul reviews before John (saves John's expensive API calls)
+    print("👨‍💼 Waul reviewing...")
+    waul_resp = call_ollama_model("Waul", "Trading Floor Manager", 
+        f"Review this work for quality. Team completed: {topic}. Bobby's analysis was good, Maria documented, Tim implemented. Give a brief quality assessment (2 bullets) and say PASS or NEEDS_WORK.",
+        "kimi-k2.5:cloud")
+    
     # Create actual implementation file
     impl_file = OFFICE_PATH / "implementations" / f"feature_{task.get('id', 'task')}.js"
     impl_file.parent.mkdir(exist_ok=True)
@@ -188,6 +194,7 @@ Pending...
     task['bobby_output'] = bobby_resp
     task['maria_output'] = maria_resp
     task['tim_output'] = tim_resp
+    task['waul_review'] = waul_resp
     task['implementation_file'] = str(impl_file)
     task['note_file'] = str(note_file)
     tasks['review'].append(task)
@@ -199,11 +206,15 @@ Pending...
 
 
 def call_ollama(name, role, prompt):
-    """Call Ollama API"""
+    """Call Ollama API with default model"""
+    return call_ollama_model(name, role, prompt, "llama3.2:latest")
+
+def call_ollama_model(name, role, prompt, model):
+    """Call Ollama API with specific model"""
     try:
         import urllib.request
         data = json.dumps({
-            "model": "llama3.2:latest",
+            "model": model,
             "prompt": f"You are {name}, {role} at LeanOps. Be very brief (under 40 words).\n\n{prompt}",
             "stream": False
         }).encode()
@@ -214,11 +225,11 @@ def call_ollama(name, role, prompt):
             headers={"Content-Type": "application/json"}
         )
         
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             result = json.loads(resp.read())
             return result.get('response', '')[:200]
     except Exception as e:
-        print(f"  ⚠️ Ollama error: {e}")
+        print(f"  ⚠️ Ollama error ({model}): {e}")
         return None
 
 

@@ -57,3 +57,15 @@
     "openrouterBaseUrl": "https://openrouter.ai/api/v1"
   }
 }
+
+{
+  "waul": {
+    "name": "Waul",
+    "role": "Trading Floor Manager",
+    "emoji": "👨‍💼",
+    "provider": "ollama",
+    "model": "kimi-k2.5:cloud",
+    "tokenCap": 500,
+    "configured": true
+  }
+}

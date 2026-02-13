@@ -1,48 +1,46 @@
 # Current Context
-**Updated:** 2026-02-13 16:26
+**Updated:** 2026-02-13 16:45
 
-## ⚠️ COST POLICY (CRITICAL)
+## Team Structure
 
-| Agent | Tasks | Model | Cost |
-|-------|-------|-------|------|
-| 📊 **Bobby** | Analysis, specs, low-processing work | Ollama (local) | FREE |
-| 📝 **Maria** | Documentation, Ledger updates | Ollama (local) | FREE |
-| ⚙️ **Tim** | ALL coding tasks | OpenRouter Codex | $$ |
-| 🫡 **John** | FINAL REVIEW ONLY | Claude 4.6 | $$$ |
+| Agent | Role | Model | Cost | Tasks |
+|-------|------|-------|------|-------|
+| 👔 Don | CEO | Human | - | Final decisions |
+| 🫡 John | VP | Claude 4.6 | $$$ | Final approval ONLY |
+| 👨‍💼 **Waul** | Floor Manager | Kimi-k2.5 | $ | Reviews before John |
+| 📊 Bobby | Analyst | llama3.2 | FREE | Analysis, specs |
+| 📝 Maria | Bookkeeper | llama3.2 | FREE | Documentation |
+| ⚙️ Tim | Tech Lead | Codex 5.2 | $$ | All coding |
 
-**John computes ONLY when necessary** - highest API cost.
+## NEW: Waul - Trading Floor Manager
+- **Model:** kimi-k2.5:cloud (via Ollama)
+- **Role:** Reviews team work before escalating to John
+- **Purpose:** Reduce John's API costs
+- **Authority:** Can request revisions, but not final approve
 
-## Task Routing
+## Workflow (Updated)
+```
+1. Don approves task
+2. Bobby analyzes (FREE)
+3. Maria documents (FREE)
+4. Tim implements ($$)
+5. Waul reviews ($) ← NEW
+6. John final approval ONLY if Waul passes ($$$)
+```
 
-### Bobby handles:
-- Analysis and research
-- Implementation specs
-- Low-effort reasoning
-- Meeting summaries
-
-### Tim handles:
-- ALL code writing
-- Technical implementation
-- Bug fixes
-- Site monitoring
-
-### John handles:
-- Final approval/rejection ONLY
-- Quality gate (not creation)
-- Escalations from team
+## Cost Optimization
+- Waul catches issues BEFORE they reach John
+- John only sees polished, reviewed work
+- Estimated savings: 60-80% on John's API calls
 
 ## Active Projects
 1. Office UI Revamp - IN PROGRESS
 2. Meetings Tab - IN PROGRESS
-3. Site Monitoring - ✅ ACTIVE (Tim autonomous)
+3. Site Monitoring - ACTIVE (Tim)
 
 ## Team Status
-- Bobby: Available (cheap processing)
-- Maria: Available (documentation)
-- Tim: Implementing + monitoring site
-- John: Standing by (called only for final review)
-
-## Recent Policy Updates
-- ✅ Tim monitors site every 20 min (autonomous)
-- ✅ Cost optimization: John only at final gate
-- ✅ Bobby handles all low-processing tasks
+- Bobby: Available
+- Maria: Available
+- Tim: Coding + monitoring
+- **Waul: NEW - Quality review**
+- John: Standing by (final approval only)
