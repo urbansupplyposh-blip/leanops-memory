@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""
+LeanOps Backend Server
+- Receives approved tasks from UI
+- Orchestrates team workflow
+- Saves to Ledger
+- Triggers John's final review
+"""
+
+import json
+import os
+import subprocess
+import threading
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from datetime import datetime
+from pathlib import Path
+
+PORT = 8085
+LEDGER_PATH = Path.home() / "multi-agent-team" / "ledger"
+TASKS_FILE = LEDGER_PATH / "tasks" / "pending.json"
+OFFICE_PATH = Path.home() / "multi-agent-team" / "office"
+
+# Ensure directories exist
+(LEDGER_PATH / "tasks").mkdir(parents=True, exist_ok=True)
+
+class LeanOpsHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(OFFICE_PATH), **kwargs)
+    
+    def do_GET(self):
+        if self.path == '/api/tasks':
+            tasks = load_tasks()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps(tasks).encode())
+            return
+        return super().do_GET()
+    
+    def do_POST(self):
+        if self.path == '/api/approve':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            task = json.loads(post_data)
+            
+            # Save to file
+            save_task(task)
+            
+            # Trigger workflow in background
+            threading.Thread(target=run_workflow, args=(task,)).start()
+            
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "received", "task_id": task.get('id')}).encode())
+            return
+        
+        if self.path == '/api/tasks':
+            # Return current tasks
+            tasks = load_tasks()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps(tasks).encode())
+            return
+        
+        self.send_response(404)
+        self.end_headers()
+    
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.end_headers()
+    
+    def log_message(self, format, *args):
+        # Custom logging
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] {args[0]}")
+
+
+def load_tasks():
+    if TASKS_FILE.exists():
+        return json.loads(TASKS_FILE.read_text())
+    return {"pending": [], "in_progress": [], "review": [], "completed": []}
+
+
+def save_task(task):
+    tasks = load_tasks()
+    task['approved_at'] = datetime.now().isoformat()
+    task['status'] = 'approved'
+    tasks['pending'].append(task)
+    TASKS_FILE.write_text(json.dumps(tasks, indent=2))
+    print(f"✅ Task saved: {task.get('title', 'Untitled')[:50]}")
+    
+    # Also save to ledger
+    task_file = LEDGER_PATH / "tasks" / f"{datetime.now().strftime('%Y%m%d_%H%M')}_{task.get('id', 'task')}.md"
+    task_file.write_text(f"""# Task: {task.get('title', 'Untitled')}
+
+**ID:** {task.get('id')}
+**Status:** Approved → In Progress
+**Approved:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
+
+## Description
+{task.get('title', '')}
+
+## Workflow
+- [ ] Bobby: Analysis
+- [ ] Maria: Documentation
+- [ ] Tim: Implementation
+- [ ] John: Final Review
+""")
+
+
+def run_workflow(task):
+    """Execute the team workflow for an approved task"""
+    print(f"\n🏢 Starting workflow for: {task.get('title', 'task')[:50]}")
+    
+    tasks = load_tasks()
+    
+    # Move to in_progress
+    tasks['pending'] = [t for t in tasks['pending'] if t.get('id') != task.get('id')]
+    task['status'] = 'in_progress'
+    task['started_at'] = datetime.now().isoformat()
+    tasks['in_progress'].append(task)
+    TASKS_FILE.write_text(json.dumps(tasks, indent=2))
+    
+    topic = task.get('title', 'Task')
+    
+    # Bobby's analysis
+    print("📊 Bobby analyzing...")
+    bobby_resp = call_ollama("Bobby", "Analyst", f"Brief analysis (2 bullets max) for: {topic}")
+    
+    # Maria documents
+    print("📝 Maria documenting...")
+    maria_resp = call_ollama("Maria", "Bookkeeper", f"Create a brief note (3 bullets) documenting this task: {topic}")
+    
+    # Save Maria's note to ledger
+    note_file = LEDGER_PATH / "projects" / f"{datetime.now().strftime('%Y-%m-%d')}_{task.get('id', 'task')}.md"
+    note_file.parent.mkdir(exist_ok=True)
+    note_file.write_text(f"""# {topic}
+
+**Date:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
+**Status:** In Review
+
+## Bobby's Analysis
+{bobby_resp or 'Analysis complete.'}
+
+## Maria's Notes
+{maria_resp or 'Documented.'}
+
+## Tim's Implementation
+Pending...
+
+## John's Review
+Pending...
+""")
+    
+    # Tim implements
+    print("⚙️ Tim implementing...")
+    tim_resp = call_ollama("Tim", "Tech Lead", f"Brief implementation plan (2 bullets) for: {topic}")
+    
+    # Update note with Tim's work
+    content = note_file.read_text()
+    content = content.replace("Pending...\n\n## John's Review", f"{tim_resp or 'Implementation ready.'}\n\n## John's Review")
+    note_file.write_text(content)
+    
+    # Move to review
+    tasks = load_tasks()
+    tasks['in_progress'] = [t for t in tasks['in_progress'] if t.get('id') != task.get('id')]
+    task['status'] = 'review'
+    task['work_completed_at'] = datetime.now().isoformat()
+    task['bobby_output'] = bobby_resp
+    task['maria_output'] = maria_resp
+    task['tim_output'] = tim_resp
+    task['note_file'] = str(note_file)
+    tasks['review'].append(task)
+    TASKS_FILE.write_text(json.dumps(tasks, indent=2))
+    
+    print(f"✅ Task ready for John's review: {topic[:50]}")
+    print(f"📄 Note saved: {note_file}")
+
+
+def call_ollama(name, role, prompt):
+    """Call Ollama API"""
+    try:
+        import urllib.request
+        data = json.dumps({
+            "model": "llama3.2:latest",
+            "prompt": f"You are {name}, {role} at LeanOps. Be very brief (under 40 words).\n\n{prompt}",
+            "stream": False
+        }).encode()
+        
+        req = urllib.request.Request(
+            "http://localhost:11434/api/generate",
+            data=data,
+            headers={"Content-Type": "application/json"}
+        )
+        
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read())
+            return result.get('response', '')[:200]
+    except Exception as e:
+        print(f"  ⚠️ Ollama error: {e}")
+        return None
+
+
+if __name__ == '__main__':
+    print(f"""
+╔═══════════════════════════════════════════╗
+║     🏢 LeanOps Server Starting...         ║
+╠═══════════════════════════════════════════╣
+║  UI:    http://localhost:{PORT}              ║
+║  API:   http://localhost:{PORT}/api/         ║
+║  Tasks: {TASKS_FILE.relative_to(Path.home())}
+╚═══════════════════════════════════════════╝
+""")
+    
+    server = HTTPServer(('0.0.0.0', PORT), LeanOpsHandler)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n👋 Server stopped")

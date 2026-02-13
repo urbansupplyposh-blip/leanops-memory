@@ -272,6 +272,7 @@
         <button class="tab-btn" data-tab="meetings">📅 Meetings</button>
         <button class="tab-btn" data-tab="team">👥 Team</button>
         <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
+        <button class="tab-btn" data-tab="review">🫡 Review</button>
       </div>
       
       <div class="panel-content">
@@ -304,6 +305,14 @@
           <div class="section-title">⏳ Pending Approval</div>
           <div id="pendingTasks"></div>
         </div>
+        
+        <!-- John's Review Tab -->
+        <div class="tab-pane" id="tab-review">
+          <div class="section-title">🫡 John's Review Queue</div>
+          <div id="reviewQueue"></div>
+          <div class="section-title" style="margin-top:20px;">✅ Completed</div>
+          <div id="completedTasks"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -319,7 +328,8 @@ const CONFIG = {
   tileSize: 32,
   moveSpeed: 2,
   ollamaUrl: 'http://localhost:11434',
-  openrouterUrl: 'https://openrouter.ai/api/v1'
+  openrouterUrl: 'https://openrouter.ai/api/v1',
+  apiUrl: 'http://localhost:8085'
 };
 
 // Agents
@@ -362,6 +372,7 @@ const STATE = {
       ]
     }
   ],
+  serverTasks: { pending: [], in_progress: [], review: [], completed: [] },
   upcomingMeetings: [
     {title: 'Daily Standup', time: '09:00', participants: ['bobby','maria','tim']},
     {title: 'Sprint Review', time: '14:00', participants: ['bobby','maria','tim','john']}
@@ -708,13 +719,27 @@ function submitTask() {
   renderTasks();
 }
 
-function approveTask(id) {
+async function approveTask(id) {
   const task = STATE.pendingTasks.find(t => t.id === id);
   if (!task) return;
   STATE.pendingTasks = STATE.pendingTasks.filter(t => t.id !== id);
   addChat('don', `✅ APPROVED: "${task.title.slice(0,40)}..."`);
-  showToast('Approved! Starting meeting...');
+  showToast('Approved! Saving & starting workflow...');
   renderTasks();
+  
+  // POST to server so John can see it
+  try {
+    await fetch(`${CONFIG.apiUrl}/api/approve`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(task)
+    });
+    addChat('system', '📡 Task saved to server - John can track it');
+  } catch(e) {
+    console.log('Server post failed, continuing locally');
+  }
+  
+  // Start meeting
   setTimeout(() => startMeeting(task.title), 500);
 }
 
@@ -724,6 +749,72 @@ function rejectTask(id) {
   STATE.pendingTasks = STATE.pendingTasks.filter(t => t.id !== id);
   addChat('don', `❌ REJECTED: "${task.title.slice(0,40)}..."`);
   renderTasks();
+}
+
+async function loadServerTasks() {
+  try {
+    const res = await fetch(`${CONFIG.apiUrl}/api/tasks`);
+    const data = await res.json();
+    STATE.serverTasks = data;
+    renderReviewQueue();
+  } catch(e) {
+    console.log('Could not load server tasks');
+  }
+}
+
+function renderReviewQueue() {
+  const queue = document.getElementById('reviewQueue');
+  const completed = document.getElementById('completedTasks');
+  
+  const reviewTasks = STATE.serverTasks?.review || [];
+  const completedTasks = STATE.serverTasks?.completed || [];
+  
+  if (reviewTasks.length === 0) {
+    queue.innerHTML = '<div class="empty-state">No tasks awaiting review</div>';
+  } else {
+    queue.innerHTML = reviewTasks.map(t => `
+      <div class="task-card" style="border-left: 3px solid #4a9eff;">
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">
+          Team completed at ${new Date(t.work_completed_at).toLocaleTimeString()}
+        </div>
+        <div style="font-size:11px; margin:10px 0; padding:10px; background:#0a0a0f; border-radius:4px;">
+          <div><b>📊 Bobby:</b> ${t.bobby_output?.slice(0,100) || 'Done'}...</div>
+          <div style="margin-top:5px;"><b>📝 Maria:</b> ${t.maria_output?.slice(0,100) || 'Documented'}...</div>
+          <div style="margin-top:5px;"><b>⚙️ Tim:</b> ${t.tim_output?.slice(0,100) || 'Implemented'}...</div>
+        </div>
+        <div class="task-actions">
+          <button class="btn btn-reject" onclick="johnReject(${t.id})">🔄 Redo</button>
+          <button class="btn btn-approve" onclick="johnApprove(${t.id})">✅ Ship It</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  if (completedTasks.length === 0) {
+    completed.innerHTML = '<div class="empty-state">No completed tasks yet</div>';
+  } else {
+    completed.innerHTML = completedTasks.slice(0,5).map(t => `
+      <div class="task-card" style="border-left: 3px solid #2ecc71; opacity:0.8;">
+        <div class="task-title">✅ ${t.title}</div>
+        <div class="task-meta">Shipped ${new Date(t.completed_at).toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+}
+
+async function johnApprove(taskId) {
+  addChat('john', '✅ Reviewed and approved. Shipping!');
+  showToast('Task shipped!');
+  // In production, POST to server to move task to completed
+  await loadServerTasks();
+}
+
+async function johnReject(taskId) {
+  addChat('john', '🔄 Sending back to team for revisions.');
+  showToast('Task sent back for revisions');
+  // In production, POST to server to move back to in_progress
+  await loadServerTasks();
 }
 
 function showToast(msg) {
@@ -780,7 +871,9 @@ function init() {
   renderTeam();
   renderMeetings();
   renderTasks();
+  loadServerTasks();
   setInterval(updateAgents, 16);
+  setInterval(loadServerTasks, 10000); // Poll every 10s
   render();
   updateClock();
 }
