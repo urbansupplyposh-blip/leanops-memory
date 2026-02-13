@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeanOps Pixel Office</title>
+  <link rel="stylesheet" href="pixel-style.css">
+</head>
+<body>
+  <header class="office-header">
+    <div class="header-left">
+      <h1>🎮 LeanOps Pixel Office</h1>
+      <div class="office-clock" id="officeClock">--:--:--</div>
+    </div>
+    <div class="header-actions">
+      <span class="next-meeting" id="nextMeeting">Next meeting: --:--</span>
+      <button id="exportBtn" class="btn btn-secondary btn-small">📤 Export</button>
+      <button id="importBtn" class="btn btn-secondary btn-small">📥 Import</button>
+      <input type="file" id="importFile" accept=".json" style="display: none;">
+    </div>
+  </header>
+
+  <div class="main-container">
+    <!-- Canvas Area -->
+    <div class="canvas-area">
+      <canvas id="officeCanvas"></canvas>
+      <div class="canvas-controls">
+        <button id="triggerMeetingBtn" class="btn btn-secondary btn-small">📅 Trigger Meeting</button>
+        <button id="randomMoveBtn" class="btn btn-secondary btn-small">🚶 Random Movement</button>
+      </div>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="side-panel">
+      <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="team">👥</button>
+        <button class="tab-btn" data-tab="activity">📜</button>
+        <button class="tab-btn" data-tab="approvals">✅ <span class="badge" id="approvalBadge" style="display:none">0</span></button>
+        <button class="tab-btn" data-tab="meetings">📅</button>
+      </nav>
+
+      <!-- Tab: Team -->
+      <div class="tab-content active" id="tab-team">
+        <div class="quick-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="statOnline">0</div>
+            <div class="stat-label">Online</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statPending">0</div>
+            <div class="stat-label">Pending</div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#2ecc71"></span> Online</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#666"></span> Offline</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#e74c3c"></span> Busy</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#f39c12"></span> Human</div>
+        </div>
+
+        <div class="section-header">Team Members</div>
+        <div class="employee-list" id="employeeList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Tab: Activity -->
+      <div class="tab-content" id="tab-activity">
+        <div class="section-header">Activity Feed</div>
+        <div class="activity-feed" id="activityFeed">
+          <p class="muted">No activity yet</p>
+        </div>
+      </div>
+
+      <!-- Tab: Approvals -->
+      <div class="tab-content" id="tab-approvals">
+        <div class="section-header">Pending Approval</div>
+        <div id="pendingApprovals">
+          <p class="muted">No pending approvals</p>
+        </div>
+        
+        <div class="section-header">Recent Decisions</div>
+        <div id="approvalHistory">
+          <p class="muted">No decisions yet</p>
+        </div>
+      </div>
+
+      <!-- Tab: Meetings -->
+      <div class="tab-content" id="tab-meetings">
+        <div class="meeting-status-panel" id="meetingStatusPanel">
+          <strong id="meetingStatus">No meeting in progress</strong>
+          <div class="meeting-topic" id="meetingTopic"></div>
+        </div>
+
+        <div class="section-header">Today's Schedule</div>
+        <div id="scheduleList"></div>
+        
+        <div class="section-header">Meeting History</div>
+        <div id="meetingHistory">
+          <p class="muted">No meetings yet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configuration Modal -->
+  <div id="configModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Configure Agent</h2>
+        <button class="close-btn" id="closeModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="agentInfo" style="margin-bottom: 16px; padding: 10px; background: var(--bg-dark); border-radius: 4px;"></div>
+        
+        <form id="configForm">
+          <div class="form-group">
+            <label for="provider">Provider</label>
+            <select id="provider" name="provider">
+              <option value="ollama">Ollama (Local)</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="openclaw_default">OpenClaw Default</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="model">Model</label>
+            <input type="text" id="model" name="model" placeholder="e.g., llama3.2:latest">
+            <div class="model-suggestions" id="modelSuggestions"></div>
+          </div>
+
+          <div class="form-group" id="apiKeyGroup">
+            <label for="apiKey">API Key</label>
+            <div class="api-key-input">
+              <input type="password" id="apiKey" name="apiKey" placeholder="Enter API key">
+              <button type="button" id="toggleKey" class="btn btn-small btn-secondary">👁️</button>
+            </div>
+            <small class="help-text">Keys stored in browser localStorage only.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="tokenCap">Token Cap</label>
+            <input type="number" id="tokenCap" name="tokenCap" placeholder="650">
+          </div>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary">💾 Save & Go Online</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="pixel-office.js"></script>
+  <script src="pixel-app.js"></script>
+</body>
+</html>

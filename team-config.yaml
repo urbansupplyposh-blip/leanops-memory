@@ -1,0 +1,363 @@
+# ============================================================================
+# MULTI-AGENT TEAM CONFIG
+# Cost-optimized, memory-minimal OpenClaw team system
+# ============================================================================
+
+team_name: "LeanOps"
+version: "1.0.0"
+
+# ----------------------------------------------------------------------------
+# MODEL TIERS
+# ----------------------------------------------------------------------------
+model_tiers:
+  tier_a:
+    name: "Cheap/Fast"
+    description: "Default for most work"
+    providers:
+      - ollama
+    cost_per_1k_tokens: 0.00  # Local inference
+  tier_b:
+    name: "Mid-tier"
+    description: "Escalation only - hard ambiguity or high stakes"
+    providers:
+      - openrouter
+    models:
+      - "anthropic/claude-3-haiku"
+      - "openai/gpt-4o-mini"
+    cost_per_1k_tokens: 0.001
+  tier_implementation:
+    name: "Implementation"
+    description: "Code generation specialist"
+    providers:
+      - openrouter
+    models:
+      - "openai/codex-5.2"
+    cost_per_1k_tokens: 0.003
+  tier_executive:
+    name: "Executive"
+    description: "Final approval gate only"
+    providers:
+      - openclaw_default
+    models:
+      - "anthropic/claude-opus-4-6"
+    cost_per_1k_tokens: 0.015
+
+# ----------------------------------------------------------------------------
+# AGENTS
+# ----------------------------------------------------------------------------
+agents:
+  - name: "Bobby"
+    role: "Analyst/Writer"
+    emoji: "📊"
+    provider: "ollama"
+    model: "llama3.2:latest"  # Or mistral, qwen2.5, etc.
+    api_key_env: "OLLAMA_API_KEY"  # Usually not needed for local
+    tier: "tier_a"
+    token_caps:
+      artifact: 650
+      meeting_contribution: 125  # 5 bullets max
+    meetings:
+      - "lower_bracket"
+      - "pre_final"
+      - "final"
+    description: "Heavy lifting on analysis. Produces Decision Packets."
+
+  - name: "Maria"
+    role: "Bookkeeper"
+    emoji: "📝"
+    provider: "ollama"
+    model: "llama3.2:latest"
+    api_key_env: "OLLAMA_API_KEY"
+    tier: "tier_a"
+    token_caps:
+      note: 350
+      memory_capsule: 120
+      meeting_contribution: 125
+    meetings:
+      - "lower_bracket"
+      - "pre_final"
+      - "final"
+    description: "ONLY agent that writes durable memory. Obsidian notes."
+    special_permissions:
+      - "obsidian_write"
+
+  - name: "Tim"
+    role: "Tech/Implementation"
+    emoji: "⚙️"
+    provider: "openrouter"
+    model: "openai/codex-5.2"
+    api_key_env: "OPENROUTER_API_KEY"
+    tier: "tier_implementation"
+    token_caps:
+      non_code: 450
+      code: 2000  # Code can exceed normal caps
+      meeting_contribution: 125
+    meetings:
+      - "lower_bracket"
+      - "pre_final"
+      - "final"
+    description: "Implements from Decision Packet + Maria's notes."
+
+  - name: "John"
+    role: "VP"
+    emoji: "🫡"
+    provider: "openclaw_default"
+    model: "default"  # Claude 4.6 via OpenClaw
+    api_key_env: null  # Uses OpenClaw's configured key
+    tier: "tier_executive"
+    token_caps:
+      decision: 550
+      meeting_contribution: 200
+    meetings:
+      - "final"  # ONLY final meeting
+    description: "Final approval gate. Reviews package, approves or rejects."
+    special_permissions:
+      - "approve"
+      - "reject"
+
+  - name: "Don"
+    role: "CEO"
+    emoji: "👔"
+    provider: "human"
+    model: null
+    api_key_env: null
+    tier: null
+    token_caps: null
+    meetings:
+      - "delivery"  # Receives final output only
+    description: "Human CEO. Receives approved deliverables."
+
+# ----------------------------------------------------------------------------
+# TOKEN CAPS (GLOBAL)
+# ----------------------------------------------------------------------------
+token_caps:
+  decision_packet_v0: 180
+  decision_packet: 650
+  obsidian_note: 350
+  memory_capsule: 120
+  meeting_summary: 250
+  vp_decision: 550
+  ceo_brief: 300
+  agent_meeting_contribution: 125  # Per agent per meeting
+
+# ----------------------------------------------------------------------------
+# WORKFLOW STEPS
+# ----------------------------------------------------------------------------
+workflow_steps:
+  - id: "intake"
+    name: "Step 0: Intake"
+    description: "Don provides goal, constraints, deliverable format, priority/deadline"
+    participants: ["Don"]
+    inputs: ["goal", "constraints", "deliverable_format", "priority", "deadline"]
+    outputs: ["intake_spec"]
+    
+  - id: "fast_path"
+    name: "Step 0.5: Fast Path (Optional)"
+    description: "Bobby produces micro Decision Packet v0"
+    participants: ["Bobby"]
+    optional: true
+    skip_condition: "complex_task"
+    inputs: ["intake_spec"]
+    outputs: ["decision_packet_v0"]
+    token_cap: 180
+    
+  - id: "decision_packet_v1"
+    name: "Step 1: Decision Packet v1"
+    description: "Bobby produces full Decision Packet"
+    participants: ["Bobby"]
+    inputs: ["intake_spec", "decision_packet_v0?"]
+    outputs: ["decision_packet_v1"]
+    token_cap: 650
+    
+  - id: "lower_bracket_meeting"
+    name: "Step 2: Lower-Bracket Meeting"
+    type: "meeting_type_a"
+    description: "Bobby + Maria + Tim converge"
+    participants: ["Bobby", "Maria", "Tim"]
+    inputs: ["decision_packet_v1"]
+    outputs: ["meeting_yaml_v1"]
+    token_cap: 250
+    
+  - id: "decision_packet_v2"
+    name: "Step 3: Decision Packet v2"
+    description: "Bobby incorporates meeting feedback"
+    participants: ["Bobby"]
+    inputs: ["decision_packet_v1", "meeting_yaml_v1"]
+    outputs: ["decision_packet_v2"]
+    token_cap: 650
+    
+  - id: "obsidian_note_v1"
+    name: "Step 4: Obsidian Note"
+    description: "Maria writes minimal durable note"
+    participants: ["Maria"]
+    inputs: ["decision_packet_v2", "meeting_yaml_v1"]
+    outputs: ["obsidian_note"]
+    token_cap: 350
+    
+  - id: "implementation"
+    name: "Step 5: Implementation"
+    description: "Tim implements from handoff spec"
+    participants: ["Tim"]
+    inputs: ["decision_packet_v2.implementation_handoff", "obsidian_note"]
+    outputs: ["implementation_artifact"]
+    token_cap_non_code: 450
+    
+  - id: "pre_final_meeting"
+    name: "Step 6: Pre-Final Check"
+    type: "meeting_type_a"
+    description: "Lower bracket ensures coherence before VP"
+    participants: ["Bobby", "Maria", "Tim"]
+    inputs: ["decision_packet_v2", "obsidian_note", "implementation_artifact"]
+    outputs: ["pre_final_yaml"]
+    token_cap: 250
+    
+  - id: "obsidian_note_update"
+    name: "Step 7: Note Update"
+    description: "Maria adds artifact links + validation summary"
+    participants: ["Maria"]
+    inputs: ["obsidian_note", "implementation_artifact", "pre_final_yaml"]
+    outputs: ["obsidian_note_final"]
+    token_cap: 350
+    
+  - id: "final_meeting"
+    name: "Step 8: Final Meeting + VP Gate"
+    type: "meeting_type_b"
+    description: "John joins, reviews, decides"
+    participants: ["Bobby", "Maria", "Tim", "John"]
+    inputs: ["decision_packet_v2", "obsidian_note_final", "implementation_artifact", "pre_final_yaml"]
+    outputs: ["vp_decision"]
+    token_cap: 550
+    
+  - id: "ceo_delivery"
+    name: "Step 9: CEO Delivery"
+    description: "Approved output delivered to Don"
+    participants: ["Don"]
+    condition: "vp_decision.status == 'APPROVED'"
+    inputs: ["vp_decision", "implementation_artifact"]
+    outputs: ["ceo_brief"]
+    token_cap: 300
+
+# ----------------------------------------------------------------------------
+# MEETING TYPES
+# ----------------------------------------------------------------------------
+meeting_types:
+  meeting_type_a:
+    name: "Lower-Bracket Meeting"
+    participants_allowed: ["Bobby", "Maria", "Tim"]
+    john_allowed: false
+    rules:
+      - "Each participant speaks once per round"
+      - "Max 5 bullets per participant"
+      - "Total output <= 250 tokens"
+      - "Output must be VALID YAML only"
+      - "Focus: feasibility, missing info, interface clarity, risks"
+    output_format: "yaml"
+    
+  meeting_type_b:
+    name: "Final Meeting"
+    participants_allowed: ["Bobby", "Maria", "Tim", "John"]
+    john_allowed: true
+    rules:
+      - "Bobby presents: 5 bullets max"
+      - "Tim presents: 5 bullets max"
+      - "Maria presents: 5 bullets max"
+      - "John responds with APPROVED or REJECTED"
+      - "John reviews ONLY final package artifacts"
+      - "John must not request full history"
+    output_format: "structured_decision"
+
+# ----------------------------------------------------------------------------
+# ESCALATION POLICY
+# ----------------------------------------------------------------------------
+escalation_policy:
+  default_tier: "tier_a"
+  escalation_allowed: true
+  max_escalations_per_agent_per_task: 1
+  
+  escalation_request_format:
+    required_fields:
+      - what_failed: "What specifically failed at the cheaper tier"
+      - what_needed: "What is specifically needed from higher tier"
+      - max_tokens: "Max token budget for this escalation"
+  
+  tier_b_output_requirement:
+    must_end_with: "What we learned"
+    max_bullets: 5
+    purpose: "Keep future tasks in Tier A"
+
+# ----------------------------------------------------------------------------
+# MEMORY POLICY
+# ----------------------------------------------------------------------------
+memory_policy:
+  context_budget:
+    max_prior_artifacts: 2
+    plus_maria_latest_note: true
+    no_full_artifact_paste: true
+  
+  who_can_write_durable:
+    - "Maria"
+  
+  memory_capsule:
+    max_tokens: 120
+    written_by: "Maria"
+    linked_from: "obsidian_note"
+  
+  what_to_store:
+    - "decisions"
+    - "constraints_that_matter"
+    - "specs_interfaces"
+    - "action_items_with_owners"
+    - "artifact_links"
+  
+  what_not_to_store:
+    - "raw_brainstorming"
+    - "long_arguments"
+    - "duplicated_drafts"
+  
+  appendix_rule: "If raw context must be saved, store as separate Appendix note and link it"
+
+# ----------------------------------------------------------------------------
+# OBSIDIAN SETTINGS
+# ----------------------------------------------------------------------------
+obsidian_settings:
+  vault_path: "~/Obsidian/TeamVault"  # Customize to your vault
+  
+  folders:
+    inbox: "00_Inbox"
+    projects: "01_Projects"
+    operations: "02_Operations"
+    tech: "04_Tech"
+    decisions: "05_Decisions"
+    meetings: "06_Meetings"
+  
+  filename_format: "YYYY-MM-DD__{task-slug}__{status}.md"
+  
+  statuses:
+    - "draft"
+    - "in_review"
+    - "approved"
+    - "rejected"
+    - "shipped"
+  
+  default_tags:
+    - "openclaw"
+    - "ops"
+    - "multi-agent"
+
+# ----------------------------------------------------------------------------
+# SECURITY
+# ----------------------------------------------------------------------------
+security:
+  api_keys:
+    storage: "environment_variables"
+    never_in:
+      - "prompts"
+      - "configs"
+      - "commits"
+      - "logs"
+      - "outputs"
+    fail_fast_on_missing: true
+    
+  required_env_vars:
+    ollama: "OLLAMA_API_KEY"  # May be optional for local
+    openrouter: "OPENROUTER_API_KEY"
