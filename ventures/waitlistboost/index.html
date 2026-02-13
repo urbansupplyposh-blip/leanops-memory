@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WaitlistBoost.co - Viral Waitlist Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg: #0f0f1a;
+            --card-bg: #1a1a2e;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --gold: #fbbf24;
+            --silver: #9ca3af;
+            --bronze: #d97706;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 4rem 0;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+        
+        .tagline {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            margin-bottom: 3rem;
+        }
+        
+        /* Signup Form */
+        .signup-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        input[type="email"] {
+            flex: 1;
+            padding: 1rem 1.25rem;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        input[type="email"]:focus {
+            border-color: var(--primary);
+        }
+        
+        button {
+            padding: 1rem 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        
+        button:hover {
+            background: var(--primary-dark);
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        
+        .stats span {
+            color: var(--text);
+            font-weight: 600;
+        }
+        
+        /* Success State */
+        .success-card {
+            display: none;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .success-card.show {
+            display: block;
+        }
+        
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .success-card h2 {
+            margin-bottom: 0.5rem;
+        }
+        
+        .position {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+        
+        .referral-box {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .referral-box label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+        
+        .referral-link {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .referral-link input {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+        
+        .referral-link button {
+            padding: 0.75rem 1.25rem;
+        }
+        
+        .referral-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #333;
+        }
+        
+        .referral-stat {
+            text-align: center;
+        }
+        
+        .referral-stat .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+        
+        .referral-stat .label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        /* Leaderboard */
+        .leaderboard {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        
+        .leaderboard h3 {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .leaderboard-list {
+            list-style: none;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            background: var(--bg);
+        }
+        
+        .leaderboard-item.highlight {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid var(--primary);
+        }
+        
+        .rank {
+            width: 2rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        
+        .rank.gold { color: var(--gold); }
+        .rank.silver { color: var(--silver); }
+        .rank.bronze { color: var(--bronze); }
+        
+        .leaderboard-email {
+            flex: 1;
+            margin-left: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .leaderboard-referrals {
+            font-weight: 600;
+            color: var(--success);
+        }
+        
+        /* Admin Panel */
+        .admin-toggle {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            background: #333;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        
+        .admin-panel {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg);
+            z-index: 100;
+            overflow-y: auto;
+        }
+        
+        .admin-panel.show {
+            display: block;
+        }
+        
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            background: var(--card-bg);
+            border-bottom: 1px solid #333;
+        }
+        
+        .admin-content {
+            padding: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .admin-stat-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .admin-stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .admin-stat-card .label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        
+        .admin-table {
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .admin-table th,
+        .admin-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        
+        .admin-table th {
+            background: var(--bg);
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        
+        .admin-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .btn-secondary {
+            background: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #444;
+        }
+        
+        .btn-danger {
+            background: #dc2626;
+        }
+        
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        
+        .admin-actions {
+            margin-top: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: transform 0.3s;
+            z-index: 200;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Hero -->
+        <div class="hero">
+            <div class="logo">🚀 WaitlistBoost</div>
+            <p class="tagline">Build viral waitlists. Get referrals. Launch bigger.</p>
+        </div>
+        
+        <!-- Signup Form -->
+        <div class="signup-card" id="signupCard">
+            <div class="form-group">
+                <input type="email" id="emailInput" placeholder="Enter your email" autocomplete="email">
+                <button onclick="signup()">Join Waitlist</button>
+            </div>
+            <div class="stats">
+                <div><span id="totalSignups">0</span> people joined</div>
+                <div><span id="totalReferrals">0</span> referrals made</div>
+            </div>
+        </div>
+        
+        <!-- Success State -->
+        <div class="success-card" id="successCard">
+            <div class="success-icon">🎉</div>
+            <h2>You're on the list!</h2>
+            <p class="text-muted">Your current position:</p>
+            <div class="position">#<span id="userPosition">1</span></div>
+            
+            <div class="referral-box">
+                <label>Share your referral link to move up:</label>
+                <div class="referral-link">
+                    <input type="text" id="referralLink" readonly>
+                    <button onclick="copyLink()">Copy</button>
+                </div>
+            </div>
+            
+            <div class="referral-stats">
+                <div class="referral-stat">
+                    <div class="value" id="userReferrals">0</div>
+                    <div class="label">Referrals</div>
+                </div>
+                <div class="referral-stat">
+                    <div class="value" id="spotsGained">0</div>
+                    <div class="label">Spots Gained</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Leaderboard -->
+        <div class="leaderboard">
+            <h3>🏆 Top Referrers</h3>
+            <ul class="leaderboard-list" id="leaderboardList">
+                <li class="leaderboard-item">
+                    <span class="rank">-</span>
+                    <span class="leaderboard-email">No signups yet</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Admin Toggle -->
+    <button class="admin-toggle" onclick="toggleAdmin()">⚙️ Admin</button>
+    
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <h2>📊 Admin Dashboard</h2>
+            <button class="btn-secondary" onclick="toggleAdmin()">✕ Close</button>
+        </div>
+        <div class="admin-content">
+            <div class="admin-stats">
+                <div class="admin-stat-card">
+                    <div class="value" id="adminTotal">0</div>
+                    <div class="label">Total Signups</div>
+                </div>
+                <div class="admin-stat-card">
+                    <div class="value" id="adminReferrals">0</div>
+                    <div class="label">Total Referrals</div>
+                </div>
+                <div class="admin-stat-card">
+                    <div class="value" id="adminViralCoef">0</div>
+                    <div class="label">Viral Coefficient</div>
+                </div>
+            </div>
+            
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Email</th>
+                        <th>Referrals</th>
+                        <th>Referred By</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                </tbody>
+            </table>
+            
+            <div class="admin-actions">
+                <button class="btn-secondary" onclick="exportCSV()">📥 Export CSV</button>
+                <button class="btn-danger" onclick="clearData()">🗑️ Clear All Data</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast">Copied to clipboard!</div>
+    
+    <script>
+        // Data Store
+        const STORAGE_KEY = 'waitlistboost_data';
+        const USER_KEY = 'waitlistboost_user';
+        
+        function getData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : { users: [] };
+        }
+        
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+        
+        function getCurrentUser() {
+            const user = localStorage.getItem(USER_KEY);
+            return user ? JSON.parse(user) : null;
+        }
+        
+        function setCurrentUser(user) {
+            localStorage.setItem(USER_KEY, JSON.stringify(user));
+        }
+        
+        // Generate unique referral code
+        function generateCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+        
+        // Get referral code from URL
+        function getReferralFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('ref');
+        }
+        
+        // Signup
+        function signup() {
+            const email = document.getElementById('emailInput').value.trim().toLowerCase();
+            
+            if (!email || !email.includes('@')) {
+                showToast('Please enter a valid email');
+                return;
+            }
+            
+            const data = getData();
+            
+            // Check if already exists
+            if (data.users.find(u => u.email === email)) {
+                showToast('Email already registered');
+                return;
+            }
+            
+            // Create user
+            const referralCode = generateCode();
+            const referredBy = getReferralFromURL();
+            
+            const newUser = {
+                id: Date.now().toString(),
+                email,
+                referralCode,
+                referredBy: referredBy || null,
+                referrals: 0,
+                joinedAt: new Date().toISOString()
+            };
+            
+            // Credit referrer
+            if (referredBy) {
+                const referrer = data.users.find(u => u.referralCode === referredBy);
+                if (referrer) {
+                    referrer.referrals++;
+                }
+            }
+            
+            data.users.push(newUser);
+            saveData(data);
+            setCurrentUser(newUser);
+            
+            showSuccessState();
+            updateUI();
+        }
+        
+        // Show success state
+        function showSuccessState() {
+            document.getElementById('signupCard').style.display = 'none';
+            document.getElementById('successCard').classList.add('show');
+            
+            const user = getCurrentUser();
+            const baseUrl = window.location.origin + window.location.pathname;
+            document.getElementById('referralLink').value = `${baseUrl}?ref=${user.referralCode}`;
+        }
+        
+        // Calculate position based on referrals
+        function calculatePosition(userId) {
+            const data = getData();
+            const sorted = [...data.users].sort((a, b) => {
+                if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+                return new Date(a.joinedAt) - new Date(b.joinedAt);
+            });
+            return sorted.findIndex(u => u.id === userId) + 1;
+        }
+        
+        // Update all UI elements
+        function updateUI() {
+            const data = getData();
+            const user = getCurrentUser();
+            
+            // Stats
+            const totalReferrals = data.users.reduce((sum, u) => sum + u.referrals, 0);
+            document.getElementById('totalSignups').textContent = data.users.length;
+            document.getElementById('totalReferrals').textContent = totalReferrals;
+            
+            // User stats
+            if (user) {
+                const freshUser = data.users.find(u => u.id === user.id);
+                if (freshUser) {
+                    const position = calculatePosition(user.id);
+                    const originalPosition = data.users.findIndex(u => u.id === user.id) + 1;
+                    const spotsGained = originalPosition - position;
+                    
+                    document.getElementById('userPosition').textContent = position;
+                    document.getElementById('userReferrals').textContent = freshUser.referrals;
+                    document.getElementById('spotsGained').textContent = spotsGained > 0 ? spotsGained : 0;
+                }
+            }
+            
+            // Leaderboard
+            updateLeaderboard();
+            
+            // Admin
+            updateAdmin();
+        }
+        
+        // Update leaderboard
+        function updateLeaderboard() {
+            const data = getData();
+            const user = getCurrentUser();
+            const list = document.getElementById('leaderboardList');
+            
+            if (data.users.length === 0) {
+                list.innerHTML = '<li class="leaderboard-item"><span class="rank">-</span><span class="leaderboard-email">No signups yet</span></li>';
+                return;
+            }
+            
+            const sorted = [...data.users].sort((a, b) => {
+                if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+                return new Date(a.joinedAt) - new Date(b.joinedAt);
+            }).slice(0, 10);
+            
+            list.innerHTML = sorted.map((u, i) => {
+                const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+                const highlight = user && u.id === user.id ? 'highlight' : '';
+                const maskedEmail = u.email.replace(/(.{2})(.*)(@.*)/, '$1***$3');
+                
+                return `
+                    <li class="leaderboard-item ${highlight}">
+                        <span class="rank ${rankClass}">${i + 1}</span>
+                        <span class="leaderboard-email">${maskedEmail}</span>
+                        <span class="leaderboard-referrals">${u.referrals} refs</span>
+                    </li>
+                `;
+            }).join('');
+        }
+        
+        // Update admin panel
+        function updateAdmin() {
+            const data = getData();
+            const totalReferrals = data.users.reduce((sum, u) => sum + u.referrals, 0);
+            const viralCoef = data.users.length > 0 ? (totalReferrals / data.users.length).toFixed(2) : '0.00';
+            
+            document.getElementById('adminTotal').textContent = data.users.length;
+            document.getElementById('adminReferrals').textContent = totalReferrals;
+            document.getElementById('adminViralCoef').textContent = viralCoef;
+            
+            const tbody = document.getElementById('adminTableBody');
+            const sorted = [...data.users].sort((a, b) => {
+                if (b.referrals !== a.referrals) return b.referrals - a.referrals;
+                return new Date(a.joinedAt) - new Date(b.joinedAt);
+            });
+            
+            tbody.innerHTML = sorted.map((u, i) => {
+                const referrer = u.referredBy ? data.users.find(r => r.referralCode === u.referredBy)?.email || u.referredBy : '-';
+                const date = new Date(u.joinedAt).toLocaleDateString();
+                return `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${u.email}</td>
+                        <td>${u.referrals}</td>
+                        <td>${referrer}</td>
+                        <td>${date}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // Toggle admin panel
+        function toggleAdmin() {
+            document.getElementById('adminPanel').classList.toggle('show');
+        }
+        
+        // Copy referral link
+        function copyLink() {
+            const input = document.getElementById('referralLink');
+            input.select();
+            document.execCommand('copy');
+            showToast('Copied to clipboard!');
+        }
+        
+        // Show toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        // Export CSV
+        function exportCSV() {
+            const data = getData();
+            const headers = ['Position', 'Email', 'Referral Code', 'Referrals', 'Referred By', 'Joined'];
+            const sorted = [...data.users].sort((a, b) => b.referrals - a.referrals);
+            
+            const rows = sorted.map((u, i) => {
+                const referrer = u.referredBy ? data.users.find(r => r.referralCode === u.referredBy)?.email || u.referredBy : '';
+                return [i + 1, u.email, u.referralCode, u.referrals, referrer, u.joinedAt];
+            });
+            
+            const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'waitlist-export.csv';
+            a.click();
+        }
+        
+        // Clear all data
+        function clearData() {
+            if (confirm('Are you sure? This will delete all waitlist data.')) {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(USER_KEY);
+                location.reload();
+            }
+        }
+        
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = getCurrentUser();
+            if (user) {
+                const data = getData();
+                if (data.users.find(u => u.id === user.id)) {
+                    showSuccessState();
+                }
+            }
+            updateUI();
+            
+            // Enter key to submit
+            document.getElementById('emailInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') signup();
+            });
+        });
+    </script>
+</body>
+</html>

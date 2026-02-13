@@ -1,885 +1,694 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeanOps Trading Floor</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Courier New', monospace;
-      background: #0a0a0f;
-      color: #e0e0e0;
-      overflow-x: hidden;
-    }
-    
-    .container {
-      display: grid;
-      grid-template-columns: 1fr 380px;
-      min-height: 100vh;
-    }
-    
-    /* Trading Floor Canvas */
-    .floor-area {
-      background: #12121a;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .floor-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 20px;
-      background: #1a1a25;
-      border-bottom: 2px solid #2a2a3a;
-    }
-    
-    .floor-header h1 { font-size: 18px; color: #4a9eff; }
-    .clock { font-size: 14px; color: #4a9eff; background: rgba(74,158,255,0.1); padding: 5px 12px; border-radius: 4px; }
-    
-    .canvas-wrapper {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    
-    #officeCanvas {
-      border: 3px solid #2a2a3a;
-      border-radius: 8px;
-      image-rendering: pixelated;
-      cursor: pointer;
-      background: #1a1a25;
-    }
-    
-    /* Side Panel */
-    .side-panel {
-      background: #15151f;
-      border-left: 2px solid #2a2a3a;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .panel-tabs {
-      display: flex;
-      background: #1a1a25;
-      border-bottom: 2px solid #2a2a3a;
-    }
-    
-    .tab-btn {
-      flex: 1;
-      padding: 14px 8px;
-      background: transparent;
-      border: none;
-      color: #666;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 12px;
-      transition: all 0.2s;
-    }
-    
-    .tab-btn:hover { background: rgba(255,255,255,0.05); color: #aaa; }
-    .tab-btn.active { color: #4a9eff; border-bottom: 2px solid #4a9eff; margin-bottom: -2px; }
-    
-    .panel-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 15px;
-    }
-    
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-    
-    /* Chat / Activity */
-    .chat-area {
-      background: #0a0a0f;
-      border-radius: 8px;
-      padding: 10px;
-      max-height: 400px;
-      overflow-y: auto;
-    }
-    
-    .chat-msg {
-      margin-bottom: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-    
-    .chat-msg.bobby { background: #2c1810; border-left: 3px solid #e74c3c; }
-    .chat-msg.maria { background: #102c10; border-left: 3px solid #2ecc71; }
-    .chat-msg.tim { background: #1a102c; border-left: 3px solid #9b59b6; }
-    .chat-msg.john { background: #10202c; border-left: 3px solid #4a9eff; }
-    .chat-msg.don { background: #2c2010; border-left: 3px solid #f39c12; }
-    .chat-msg.system { background: #1a1a25; border-left: 3px solid #666; }
-    
-    .chat-sender { font-weight: bold; margin-bottom: 4px; font-size: 11px; }
-    
-    /* Meetings */
-    .section-title {
-      font-size: 12px;
-      color: #4a9eff;
-      margin: 15px 0 10px 0;
-      padding-bottom: 5px;
-      border-bottom: 1px solid #2a2a3a;
-    }
-    
-    .meeting-card {
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #1a1a25;
-      border-radius: 8px;
-      border-left: 3px solid #4a9eff;
-    }
-    
-    .meeting-card.approved { border-left-color: #2ecc71; }
-    .meeting-card.pending { border-left-color: #f39c12; }
-    
-    .meeting-title { font-weight: bold; font-size: 13px; margin-bottom: 5px; }
-    .meeting-time { font-size: 10px; color: #888; margin-bottom: 8px; }
-    .meeting-outcome { font-size: 11px; padding: 6px 10px; background: rgba(46,204,113,0.15); border-radius: 4px; margin: 8px 0; }
-    
-    .contribution {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 0;
-      font-size: 11px;
-      color: #aaa;
-      border-bottom: 1px solid #252535;
-    }
-    .contribution:last-child { border-bottom: none; }
-    
-    /* Team */
-    .agent-card {
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #1a1a25;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    
-    .agent-card:hover { background: #22222f; transform: translateX(3px); }
-    .agent-avatar { font-size: 28px; }
-    .agent-info { flex: 1; }
-    .agent-name { font-weight: bold; font-size: 14px; }
-    .agent-role { font-size: 11px; color: #888; }
-    .agent-status { font-size: 10px; margin-top: 3px; }
-    .agent-status.online { color: #2ecc71; }
-    .agent-status.busy { color: #f39c12; }
-    
-    /* Tasks */
-    .new-task {
-      background: #1a1a25;
-      padding: 15px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-    }
-    
-    .new-task textarea {
-      width: 100%;
-      padding: 12px;
-      background: #0a0a0f;
-      border: 1px solid #2a2a3a;
-      border-radius: 6px;
-      color: #e0e0e0;
-      font-family: inherit;
-      font-size: 12px;
-      resize: vertical;
-      min-height: 80px;
-      margin-bottom: 10px;
-    }
-    
-    .new-task textarea:focus { outline: none; border-color: #4a9eff; }
-    
-    .task-card {
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #1a1a25;
-      border-radius: 8px;
-      border: 1px solid #2a2a3a;
-    }
-    
-    .task-title { font-weight: bold; font-size: 13px; margin-bottom: 6px; }
-    .task-meta { font-size: 10px; color: #888; margin-bottom: 10px; }
-    .task-actions { display: flex; gap: 8px; }
-    
-    /* Buttons */
-    .btn {
-      padding: 10px 18px;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: bold;
-      transition: all 0.2s;
-    }
-    
-    .btn-primary { background: #4a9eff; color: white; }
-    .btn-approve { background: #2ecc71; color: white; }
-    .btn-reject { background: #e74c3c; color: white; }
-    .btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-    
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(100px);
-      padding: 14px 28px;
-      background: #1a1a25;
-      border: 2px solid #4a9eff;
-      border-radius: 8px;
-      font-size: 13px;
-      transition: transform 0.3s;
-      z-index: 1000;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
-    
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #0a0a0f; }
-    ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
-    
-    .empty-state { color: #666; text-align: center; padding: 30px; font-size: 12px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeanOps HQ - Venture Studio</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --bg-dark: #1a1c2c;
+            --bg-medium: #2a2d3e;
+            --bg-light: #3a3d4e;
+            --accent: #00d9ff;
+            --accent2: #ff6b6b;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --success: #4ade80;
+            --warning: #fbbf24;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 10px;
+            line-height: 1.8;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(180deg, var(--bg-medium) 0%, var(--bg-dark) 100%);
+            padding: 15px 20px;
+            border-bottom: 3px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            image-rendering: pixelated;
+        }
+        
+        .logo-text h1 {
+            font-size: 14px;
+            color: var(--accent);
+        }
+        
+        .logo-text p {
+            font-size: 8px;
+            color: var(--text-dim);
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 8px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            color: var(--accent);
+            font-size: 12px;
+        }
+        
+        /* Main Layout */
+        .main {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        
+        /* Sidebar - Employee List */
+        .sidebar {
+            width: 220px;
+            background: var(--bg-medium);
+            border-right: 3px solid var(--bg-light);
+            overflow-y: auto;
+        }
+        
+        .sidebar-title {
+            padding: 15px;
+            font-size: 10px;
+            color: var(--accent);
+            border-bottom: 2px solid var(--bg-light);
+        }
+        
+        .employee {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--bg-light);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .employee:hover {
+            background: var(--bg-light);
+        }
+        
+        .employee.active {
+            background: var(--bg-light);
+            border-left: 3px solid var(--accent);
+        }
+        
+        .employee-avatar {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            image-rendering: pixelated;
+        }
+        
+        .employee-info h3 {
+            font-size: 9px;
+            margin-bottom: 3px;
+        }
+        
+        .employee-info p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .employee-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: auto;
+        }
+        
+        .employee-status.online { background: var(--success); }
+        .employee-status.busy { background: var(--warning); }
+        
+        /* Office View */
+        .office-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .office-canvas {
+            flex: 1;
+            background: 
+                linear-gradient(90deg, var(--bg-light) 1px, transparent 1px),
+                linear-gradient(var(--bg-light) 1px, transparent 1px),
+                var(--bg-dark);
+            background-size: 32px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Pixel Desks */
+        .desk {
+            position: absolute;
+            background: var(--bg-medium);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .desk:hover {
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+        
+        .desk.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+        
+        .desk-emoji {
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        
+        .desk-name {
+            font-size: 7px;
+            text-align: center;
+            color: var(--text);
+        }
+        
+        .desk-role {
+            font-size: 6px;
+            text-align: center;
+            color: var(--text-dim);
+        }
+        
+        /* Chat Panel */
+        .chat-panel {
+            width: 350px;
+            background: var(--bg-medium);
+            border-left: 3px solid var(--bg-light);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 15px;
+            border-bottom: 2px solid var(--bg-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chat-header-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .chat-header-info h3 {
+            font-size: 10px;
+            color: var(--accent);
+        }
+        
+        .chat-header-info p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .message {
+            margin-bottom: 12px;
+            max-width: 85%;
+        }
+        
+        .message.user {
+            margin-left: auto;
+        }
+        
+        .message-bubble {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 8px;
+            line-height: 1.6;
+        }
+        
+        .message.user .message-bubble {
+            background: var(--accent);
+            color: var(--bg-dark);
+        }
+        
+        .message.agent .message-bubble {
+            background: var(--bg-light);
+        }
+        
+        .message-name {
+            font-size: 6px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        
+        .chat-input {
+            padding: 15px;
+            border-top: 2px solid var(--bg-light);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            background: var(--bg-dark);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 8px;
+        }
+        
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .chat-input button {
+            background: var(--accent);
+            border: none;
+            border-radius: 4px;
+            padding: 10px 15px;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 8px;
+            cursor: pointer;
+        }
+        
+        .chat-input button:hover {
+            filter: brightness(1.2);
+        }
+        
+        /* Ventures Panel */
+        .ventures-bar {
+            background: var(--bg-medium);
+            border-top: 3px solid var(--bg-light);
+            padding: 10px 20px;
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+        }
+        
+        .venture-card {
+            background: var(--bg-dark);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 10px 15px;
+            min-width: 150px;
+        }
+        
+        .venture-card h4 {
+            font-size: 8px;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+        
+        .venture-card p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .venture-status {
+            font-size: 6px;
+            margin-top: 5px;
+            padding: 3px 6px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .venture-status.live { background: var(--success); color: var(--bg-dark); }
+        .venture-status.building { background: var(--warning); color: var(--bg-dark); }
+        .venture-status.planning { background: var(--accent); color: var(--bg-dark); }
+        
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .typing {
+            animation: pulse 1s infinite;
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Trading Floor -->
-    <div class="floor-area">
-      <div class="floor-header">
-        <h1>🏢 LeanOps Trading Floor</h1>
-        <div class="clock" id="clock">--:--:--</div>
-      </div>
-      <div class="canvas-wrapper">
-        <canvas id="officeCanvas" width="700" height="500"></canvas>
-      </div>
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">🏢</div>
+            <div class="logo-text">
+                <h1>LEANOPS HQ</h1>
+                <p>VENTURE STUDIO</p>
+            </div>
+        </div>
+        <div class="header-stats">
+            <div class="stat">
+                <div class="stat-value" id="venture-count">3</div>
+                <div>VENTURES</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="team-count">5</div>
+                <div>TEAM</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="status">ONLINE</div>
+                <div>STATUS</div>
+            </div>
+        </div>
     </div>
     
-    <!-- Side Panel -->
-    <div class="side-panel">
-      <div class="panel-tabs">
-        <button class="tab-btn active" data-tab="live">📜 Live</button>
-        <button class="tab-btn" data-tab="meetings">📅 Meetings</button>
-        <button class="tab-btn" data-tab="team">👥 Team</button>
-        <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
-        <button class="tab-btn" data-tab="review">🫡 Review</button>
-      </div>
-      
-      <div class="panel-content">
-        <!-- Live Tab -->
-        <div class="tab-pane active" id="tab-live">
-          <div class="chat-area" id="chatArea"></div>
+    <div class="main">
+        <div class="sidebar">
+            <div class="sidebar-title">👥 TEAM</div>
+            <div id="employee-list"></div>
         </div>
         
-        <!-- Meetings Tab -->
-        <div class="tab-pane" id="tab-meetings">
-          <div class="section-title">📅 Upcoming Meetings</div>
-          <div id="upcomingMeetings"></div>
-          
-          <div class="section-title">📋 Meeting History</div>
-          <div id="meetingHistory"></div>
+        <div class="office-area">
+            <div class="office-canvas" id="office-canvas"></div>
+            <div class="ventures-bar" id="ventures-bar"></div>
         </div>
         
-        <!-- Team Tab -->
-        <div class="tab-pane" id="tab-team">
-          <div class="section-title">👥 Team Members</div>
-          <div id="teamList"></div>
+        <div class="chat-panel" id="chat-panel">
+            <div class="chat-header" id="chat-header">
+                <div class="chat-header-avatar" id="chat-avatar">💬</div>
+                <div class="chat-header-info">
+                    <h3 id="chat-name">Select Employee</h3>
+                    <p id="chat-role">Click on a team member to chat</p>
+                </div>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                    <p>👈 Select a team member</p>
+                    <p style="margin-top: 10px;">to start chatting</p>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="chat-input" placeholder="Type a message..." disabled>
+                <button id="chat-send" disabled>SEND</button>
+            </div>
         </div>
+    </div>
+    
+    <script>
+        // Team Configuration
+        const TEAM = {
+            don: { 
+                name: 'Don', emoji: '👔', role: 'CEO', 
+                color: '#f39c12', model: null, isHuman: true,
+                desk: { x: 50, y: 30 },
+                greeting: "I'm the CEO. I give the orders around here."
+            },
+            john: { 
+                name: 'John', emoji: '🫡', role: 'VP', 
+                color: '#4a9eff', model: 'claude', provider: 'openclaw',
+                desk: { x: 200, y: 30 },
+                greeting: "John here. I handle final approvals. What needs my attention?"
+            },
+            waul: { 
+                name: 'Waul', emoji: '👨‍💼', role: 'Floor Manager', 
+                color: '#17a2b8', model: 'kimi-k2.5:cloud', provider: 'ollama',
+                desk: { x: 350, y: 30 },
+                greeting: "Waul here, managing the floor. What do you need, Boss?"
+            },
+            bobby: { 
+                name: 'Bobby', emoji: '📊', role: 'Analyst', 
+                color: '#e74c3c', model: 'llama3.2:latest', provider: 'ollama',
+                desk: { x: 100, y: 150 },
+                greeting: "Bobby here, ready to analyze. What data do you need crunched?"
+            },
+            maria: { 
+                name: 'Maria', emoji: '📝', role: 'Bookkeeper', 
+                color: '#2ecc71', model: 'llama3.2:latest', provider: 'ollama',
+                desk: { x: 250, y: 150 },
+                greeting: "Maria here. I keep the Ledger updated. How can I help?"
+            },
+            tim: { 
+                name: 'Tim', emoji: '⚙️', role: 'Tech Lead', 
+                color: '#9b59b6', model: 'gpt-4o', provider: 'openrouter',
+                desk: { x: 400, y: 150 },
+                greeting: "Tim here. Ready to build. What are we coding?"
+            }
+        };
         
-        <!-- Tasks Tab -->
-        <div class="tab-pane" id="tab-tasks">
-          <div class="new-task">
-            <textarea id="taskInput" placeholder="Describe a new feature or task for the team..."></textarea>
-            <button class="btn btn-primary" onclick="submitTask()">📤 Submit for Approval</button>
-          </div>
-          <div class="section-title">⏳ Pending Approval</div>
-          <div id="pendingTasks"></div>
-        </div>
+        const VENTURES = [
+            { name: 'QuickInvoice', desc: 'Invoice Generator', status: 'live', url: 'http://localhost:8090/invoice-generator/' },
+            { name: 'QuickPoll', desc: 'Survey Tool', status: 'building' },
+            { name: 'WaitlistBoost', desc: 'Viral Waitlists', status: 'planning' }
+        ];
         
-        <!-- John's Review Tab -->
-        <div class="tab-pane" id="tab-review">
-          <div class="section-title">🫡 John's Review Queue</div>
-          <div id="reviewQueue"></div>
-          <div class="section-title" style="margin-top:20px;">✅ Completed</div>
-          <div id="completedTasks"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  <div class="toast" id="toast"></div>
-  
-  <script>
-// ==========================================
-// LEANOPS TRADING FLOOR - INTERACTIVE OFFICE
-// ==========================================
-
-const CONFIG = {
-  tileSize: 32,
-  moveSpeed: 2,
-  ollamaUrl: 'http://localhost:11434',
-  openrouterUrl: 'https://openrouter.ai/api/v1',
-  apiUrl: 'http://localhost:8086'
-};
-
-// Agents
-const AGENTS = {
-  don: { name: 'Don', emoji: '👔', role: 'CEO', color: '#f39c12', desk: {x:3,y:2}, isHuman: true },
-  john: { name: 'John', emoji: '🫡', role: 'VP', color: '#4a9eff', desk: {x:10,y:2}, provider: 'openclaw' },
-  waul: { name: 'Waul', emoji: '👨‍💼', role: 'Floor Manager', color: '#17a2b8', desk: {x:6,y:5}, provider: 'ollama', model: 'kimi-k2.5:cloud' },
-  bobby: { name: 'Bobby', emoji: '📊', role: 'Analyst', color: '#e74c3c', desk: {x:3,y:8}, provider: 'ollama', model: 'llama3.2:latest' },
-  maria: { name: 'Maria', emoji: '📝', role: 'Bookkeeper', color: '#2ecc71', desk: {x:8,y:8}, provider: 'ollama', model: 'llama3.2:latest' },
-  tim: { name: 'Tim', emoji: '⚙️', role: 'Tech Lead', color: '#9b59b6', desk: {x:13,y:8}, provider: 'openrouter', model: 'openai/gpt-5.2-codex' }
-};
-
-const LOCATIONS = {
-  meetingRoom: {x:17, y:3},
-  breakRoom: {x:17, y:10}
-};
-
-// State
-const STATE = {
-  agents: {},
-  pendingTasks: [],
-  activeMeeting: null,
-  meetingHistory: [
-    {
-      id: 1, title: 'Office Revamp Planning', time: '15:05', date: '2026-02-13', status: 'approved',
-      outcome: 'UI revamp approved - React + Tailwind stack',
-      contributions: [
-        {agent:'bobby', action:'Created Decision Packet'},
-        {agent:'maria', action:'Documented to Ledger'},
-        {agent:'tim', action:'Technical assessment'},
-        {agent:'john', action:'Approved'}
-      ]
-    },
-    {
-      id: 2, title: 'Meetings Tab + Autonomy Policy', time: '15:23', date: '2026-02-13', status: 'approved',
-      outcome: 'Employees can self-approve low-effort features',
-      contributions: [
-        {agent:'don', action:'Direct approval'},
-        {agent:'maria', action:'Documented policy'},
-        {agent:'tim', action:'Implementing UI'}
-      ]
-    }
-  ],
-  serverTasks: { pending: [], in_progress: [], review: [], completed: [] },
-  upcomingMeetings: [
-    {title: 'Daily Standup', time: '09:00', participants: ['bobby','maria','tim']},
-    {title: 'Sprint Review', time: '14:00', participants: ['bobby','maria','tim','john']}
-  ]
-};
-
-// Initialize agent positions
-Object.entries(AGENTS).forEach(([id, a]) => {
-  STATE.agents[id] = {
-    ...a, x: a.desk.x * CONFIG.tileSize, y: a.desk.y * CONFIG.tileSize,
-    targetX: a.desk.x * CONFIG.tileSize, targetY: a.desk.y * CONFIG.tileSize,
-    isMoving: false, status: 'online'
-  };
-});
-
-// Canvas
-const canvas = document.getElementById('officeCanvas');
-const ctx = canvas.getContext('2d');
-
-// ==================
-// RENDERING
-// ==================
-function render() {
-  ctx.fillStyle = '#1a1a25';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  drawGrid();
-  drawRooms();
-  drawDesks();
-  drawAgents();
-  
-  requestAnimationFrame(render);
-}
-
-function drawGrid() {
-  ctx.strokeStyle = '#252535';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= canvas.width; x += CONFIG.tileSize) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-  }
-  for (let y = 0; y <= canvas.height; y += CONFIG.tileSize) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-  }
-}
-
-function drawRooms() {
-  // CEO Office
-  drawRoom(1, 1, 5, 4, '#2a1a10', '👔 CEO');
-  // VP Office
-  drawRoom(7, 1, 5, 4, '#1a2030', '🫡 VP');
-  // Meeting Room
-  drawRoom(14, 1, 7, 5, '#2a2a1a', '📅 Meeting');
-  // Team Floor
-  drawRoom(1, 6, 12, 6, '#1a1a25', '📊 Team Floor');
-  // Break Room
-  drawRoom(14, 7, 7, 5, '#1a2a1a', '☕ Break');
-}
-
-function drawRoom(x, y, w, h, color, label) {
-  const px = x * CONFIG.tileSize, py = y * CONFIG.tileSize;
-  const pw = w * CONFIG.tileSize, ph = h * CONFIG.tileSize;
-  
-  ctx.fillStyle = color;
-  ctx.fillRect(px, py, pw, ph);
-  ctx.strokeStyle = '#3a3a4a';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(px, py, pw, ph);
-  
-  ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  ctx.font = '11px monospace';
-  ctx.fillText(label, px + 8, py + 16);
-}
-
-function drawDesks() {
-  Object.values(AGENTS).forEach(a => {
-    if (a.desk) drawDesk(a.desk.x, a.desk.y, a.color);
-  });
-  
-  // Meeting table
-  ctx.fillStyle = '#4a3a2a';
-  ctx.fillRect(15 * CONFIG.tileSize, 3 * CONFIG.tileSize, 5 * CONFIG.tileSize, 2 * CONFIG.tileSize);
-  
-  // Coffee machine
-  ctx.fillStyle = '#3a3a3a';
-  ctx.fillRect(16 * CONFIG.tileSize, 9 * CONFIG.tileSize, CONFIG.tileSize, CONFIG.tileSize * 1.5);
-}
-
-function drawDesk(x, y, color) {
-  const px = x * CONFIG.tileSize, py = y * CONFIG.tileSize;
-  ctx.fillStyle = '#5a4a3a';
-  ctx.fillRect(px - 8, py + 22, CONFIG.tileSize + 16, 10);
-  ctx.fillStyle = '#2a2a2a';
-  ctx.fillRect(px + 6, py + 8, 20, 14);
-  ctx.fillStyle = color;
-  ctx.fillRect(px + 8, py + 10, 16, 10);
-}
-
-function drawAgents() {
-  const sorted = Object.entries(STATE.agents).sort((a,b) => a[1].y - b[1].y);
-  sorted.forEach(([id, agent]) => drawAgent(id, agent));
-}
-
-function drawAgent(id, agent) {
-  const x = agent.x, y = agent.y, s = CONFIG.tileSize;
-  const bob = agent.isMoving ? Math.sin(Date.now() / 100) * 2 : 0;
-  const px = s / 8;
-  
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(x + s/2, y + s - 2, s/3, s/6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  
-  // Head
-  ctx.fillStyle = '#ffd5c8';
-  ctx.fillRect(x + px*2, y + px + bob, px*4, px*3);
-  
-  // Hair
-  ctx.fillStyle = agent.color;
-  ctx.fillRect(x + px*2, y + px*0.5 + bob, px*4, px*1.5);
-  
-  // Eyes
-  ctx.fillStyle = '#333';
-  ctx.fillRect(x + px*2.5, y + px*2 + bob, px, px);
-  ctx.fillRect(x + px*4.5, y + px*2 + bob, px, px);
-  
-  // Body
-  ctx.fillStyle = agent.color;
-  ctx.fillRect(x + px*1.5, y + px*4 + bob, px*5, px*3);
-  
-  // Legs
-  ctx.fillStyle = '#333';
-  const legOff = agent.isMoving ? (Math.floor(Date.now()/150) % 2) * px : 0;
-  ctx.fillRect(x + px*2, y + px*7 + bob, px*1.5, px);
-  ctx.fillRect(x + px*4.5 - legOff, y + px*7 + bob, px*1.5, px);
-  
-  // Name
-  ctx.fillStyle = 'rgba(0,0,0,0.8)';
-  ctx.fillRect(x - 5, y - 14, s + 10, 13);
-  ctx.fillStyle = '#fff';
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(agent.name, x + s/2, y - 4);
-  
-  // Status dot
-  ctx.fillStyle = agent.status === 'busy' ? '#f39c12' : '#2ecc71';
-  ctx.beginPath();
-  ctx.arc(x + s - 2, y - 8, 4, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// ==================
-// MOVEMENT
-// ==================
-function moveAgent(id, tx, ty, cb) {
-  const a = STATE.agents[id];
-  a.targetX = tx * CONFIG.tileSize;
-  a.targetY = ty * CONFIG.tileSize;
-  a.isMoving = true;
-  a.status = 'busy';
-  a.moveCallback = cb;
-}
-
-function returnToDesk(id) {
-  const desk = AGENTS[id].desk;
-  moveAgent(id, desk.x, desk.y, () => { STATE.agents[id].status = 'online'; });
-}
-
-function updateAgents() {
-  Object.entries(STATE.agents).forEach(([id, a]) => {
-    if (!a.isMoving) return;
-    const dx = a.targetX - a.x, dy = a.targetY - a.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    if (dist < CONFIG.moveSpeed) {
-      a.x = a.targetX; a.y = a.targetY; a.isMoving = false;
-      if (a.moveCallback) { a.moveCallback(); a.moveCallback = null; }
-    } else {
-      a.x += (dx/dist) * CONFIG.moveSpeed;
-      a.y += (dy/dist) * CONFIG.moveSpeed;
-    }
-  });
-}
-
-// ==================
-// MEETINGS
-// ==================
-async function startMeeting(topic) {
-  STATE.activeMeeting = {topic, startTime: Date.now()};
-  addChat('john', `📅 Starting meeting: "${topic}"`);
-  
-  const participants = ['bobby', 'maria', 'tim'];
-  let arrived = 0;
-  
-  participants.forEach((id, i) => {
-    setTimeout(() => {
-      moveAgent(id, LOCATIONS.meetingRoom.x - 1 + i, LOCATIONS.meetingRoom.y + 1, () => {
-        arrived++;
-        if (arrived === 3) conductMeeting(topic);
-      });
-    }, i * 400);
-  });
-}
-
-async function conductMeeting(topic) {
-  addChat('bobby', '📊 Analyzing requirements...');
-  await delay(1500);
-  
-  const bobbyResp = await callOllama('bobby', `Brief analysis (2 bullets) for: ${topic}`);
-  addChat('bobby', bobbyResp || 'Analysis complete. Feasible project.');
-  
-  await delay(800);
-  addChat('maria', '📝 Documenting to Ledger...');
-  await delay(1000);
-  addChat('maria', '✅ Logged to ledger/meetings/');
-  
-  await delay(800);
-  const timResp = await callOllama('tim', `Technical take (1 bullet) on: ${topic}`);
-  addChat('tim', timResp || 'Ready to implement.');
-  
-  await delay(500);
-  addChat('john', '✅ Meeting complete. Good work team!');
-  
-  // Save to history
-  STATE.meetingHistory.unshift({
-    id: Date.now(), title: topic,
-    time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
-    date: new Date().toISOString().split('T')[0],
-    status: 'approved', outcome: 'Discussed and approved for action',
-    contributions: [
-      {agent:'bobby', action:'Analysis provided'},
-      {agent:'maria', action:'Documented to Ledger'},
-      {agent:'tim', action:'Technical review'},
-      {agent:'john', action:'Approved'}
-    ]
-  });
-  renderMeetings();
-  
-  // Return to desks
-  ['bobby','maria','tim'].forEach((id, i) => setTimeout(() => returnToDesk(id), i * 300));
-  STATE.activeMeeting = null;
-}
-
-async function callOllama(agentId, prompt) {
-  try {
-    const a = AGENTS[agentId];
-    const res = await fetch(`${CONFIG.ollamaUrl}/api/generate`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        model: a.model || 'llama3.2:latest',
-        prompt: `You are ${a.name}, ${a.role}. Be very brief (under 30 words).\n\n${prompt}`,
-        stream: false
-      })
-    });
-    const data = await res.json();
-    return data.response?.slice(0, 150) || null;
-  } catch(e) { return null; }
-}
-
-// ==================
-// UI FUNCTIONS
-// ==================
-function addChat(agentId, msg) {
-  const area = document.getElementById('chatArea');
-  const a = AGENTS[agentId] || {emoji:'💬', name:'System'};
-  const div = document.createElement('div');
-  div.className = `chat-msg ${agentId}`;
-  div.innerHTML = `<div class="chat-sender">${a.emoji} ${a.name}</div>${msg}`;
-  area.appendChild(div);
-  area.scrollTop = area.scrollHeight;
-}
-
-function renderMeetings() {
-  // Upcoming
-  const up = document.getElementById('upcomingMeetings');
-  up.innerHTML = STATE.upcomingMeetings.map(m => `
-    <div class="meeting-card pending">
-      <div class="meeting-title">${m.title}</div>
-      <div class="meeting-time">⏰ ${m.time}</div>
-      <div>${m.participants.map(p => AGENTS[p]?.emoji).join(' ')}</div>
-    </div>
-  `).join('') || '<div class="empty-state">No upcoming meetings</div>';
-  
-  // History
-  const hist = document.getElementById('meetingHistory');
-  hist.innerHTML = STATE.meetingHistory.slice(0, 10).map(m => `
-    <div class="meeting-card ${m.status}">
-      <div class="meeting-title">${m.title}</div>
-      <div class="meeting-time">📅 ${m.date} at ${m.time}</div>
-      <div class="meeting-outcome">${m.status === 'approved' ? '✅' : '❌'} ${m.outcome}</div>
-      <div style="margin-top:8px;">
-        ${m.contributions.map(c => `
-          <div class="contribution">
-            <span>${AGENTS[c.agent]?.emoji || '👤'}</span>
-            <span><b>${AGENTS[c.agent]?.name || c.agent}:</b> ${c.action}</span>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `).join('') || '<div class="empty-state">No meeting history</div>';
-}
-
-function renderTeam() {
-  const list = document.getElementById('teamList');
-  list.innerHTML = Object.entries(AGENTS).map(([id, a]) => `
-    <div class="agent-card">
-      <div class="agent-avatar">${a.emoji}</div>
-      <div class="agent-info">
-        <div class="agent-name">${a.name}</div>
-        <div class="agent-role">${a.role}</div>
-        <div class="agent-status ${STATE.agents[id]?.status}">${STATE.agents[id]?.status || 'online'}</div>
-      </div>
-    </div>
-  `).join('');
-}
-
-function renderTasks() {
-  const list = document.getElementById('pendingTasks');
-  if (STATE.pendingTasks.length === 0) {
-    list.innerHTML = '<div class="empty-state">No pending tasks</div>';
-    return;
-  }
-  list.innerHTML = STATE.pendingTasks.map(t => `
-    <div class="task-card">
-      <div class="task-title">${t.title}</div>
-      <div class="task-meta">Submitted ${new Date(t.createdAt).toLocaleTimeString()}</div>
-      <div class="task-actions">
-        <button class="btn btn-reject" onclick="rejectTask(${t.id})">❌ Reject</button>
-        <button class="btn btn-approve" onclick="approveTask(${t.id})">✅ Approve</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function submitTask() {
-  const input = document.getElementById('taskInput');
-  const title = input.value.trim();
-  if (!title) return;
-  
-  STATE.pendingTasks.push({id: Date.now(), title, createdAt: new Date().toISOString()});
-  input.value = '';
-  addChat('system', `📋 New task submitted: "${title.slice(0,40)}..."`);
-  showToast('Task submitted for approval');
-  renderTasks();
-}
-
-async function approveTask(id) {
-  const task = STATE.pendingTasks.find(t => t.id === id);
-  if (!task) return;
-  STATE.pendingTasks = STATE.pendingTasks.filter(t => t.id !== id);
-  addChat('don', `✅ APPROVED: "${task.title.slice(0,40)}..."`);
-  showToast('Approved! Saving & starting workflow...');
-  renderTasks();
-  
-  // POST to server so John can see it
-  try {
-    await fetch(`${CONFIG.apiUrl}/api/approve`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(task)
-    });
-    addChat('system', '📡 Task saved to server - John can track it');
-  } catch(e) {
-    console.log('Server post failed, continuing locally');
-  }
-  
-  // Start meeting
-  setTimeout(() => startMeeting(task.title), 500);
-}
-
-function rejectTask(id) {
-  const task = STATE.pendingTasks.find(t => t.id === id);
-  if (!task) return;
-  STATE.pendingTasks = STATE.pendingTasks.filter(t => t.id !== id);
-  addChat('don', `❌ REJECTED: "${task.title.slice(0,40)}..."`);
-  renderTasks();
-}
-
-async function loadServerTasks() {
-  try {
-    const res = await fetch(`${CONFIG.apiUrl}/api/tasks`);
-    const data = await res.json();
-    STATE.serverTasks = data;
-    renderReviewQueue();
-  } catch(e) {
-    console.log('Could not load server tasks');
-  }
-}
-
-function renderReviewQueue() {
-  const queue = document.getElementById('reviewQueue');
-  const completed = document.getElementById('completedTasks');
-  
-  const reviewTasks = STATE.serverTasks?.review || [];
-  const completedTasks = STATE.serverTasks?.completed || [];
-  
-  if (reviewTasks.length === 0) {
-    queue.innerHTML = '<div class="empty-state">No tasks awaiting review</div>';
-  } else {
-    queue.innerHTML = reviewTasks.map(t => `
-      <div class="task-card" style="border-left: 3px solid #4a9eff;">
-        <div class="task-title">${t.title}</div>
-        <div class="task-meta">
-          Team completed at ${new Date(t.work_completed_at).toLocaleTimeString()}
-        </div>
-        <div style="font-size:11px; margin:10px 0; padding:10px; background:#0a0a0f; border-radius:4px;">
-          <div><b>📊 Bobby:</b> ${t.bobby_output?.slice(0,100) || 'Done'}...</div>
-          <div style="margin-top:5px;"><b>📝 Maria:</b> ${t.maria_output?.slice(0,100) || 'Documented'}...</div>
-          <div style="margin-top:5px;"><b>⚙️ Tim:</b> ${t.tim_output?.slice(0,100) || 'Implemented'}...</div>
-        </div>
-        <div class="task-actions">
-          <button class="btn btn-reject" onclick="johnReject(${t.id})">🔄 Redo</button>
-          <button class="btn btn-approve" onclick="johnApprove(${t.id})">✅ Ship It</button>
-        </div>
-      </div>
-    `).join('');
-  }
-  
-  if (completedTasks.length === 0) {
-    completed.innerHTML = '<div class="empty-state">No completed tasks yet</div>';
-  } else {
-    completed.innerHTML = completedTasks.slice(0,5).map(t => `
-      <div class="task-card" style="border-left: 3px solid #2ecc71; opacity:0.8;">
-        <div class="task-title">✅ ${t.title}</div>
-        <div class="task-meta">Shipped ${new Date(t.completed_at).toLocaleString()}</div>
-      </div>
-    `).join('');
-  }
-}
-
-async function johnApprove(taskId) {
-  addChat('john', '✅ Reviewed and approved. Shipping!');
-  showToast('Task shipped!');
-  // In production, POST to server to move task to completed
-  await loadServerTasks();
-}
-
-async function johnReject(taskId) {
-  addChat('john', '🔄 Sending back to team for revisions.');
-  showToast('Task sent back for revisions');
-  // In production, POST to server to move back to in_progress
-  await loadServerTasks();
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3000);
-}
-
-function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-// ==================
-// TABS
-// ==================
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-  });
-});
-
-// ==================
-// CLOCK
-// ==================
-function updateClock() {
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
-}
-setInterval(updateClock, 1000);
-
-// ==================
-// IDLE BEHAVIOR
-// ==================
-setInterval(() => {
-  if (STATE.activeMeeting) return;
-  if (Math.random() < 0.08) {
-    const agents = ['bobby','maria','tim'];
-    const id = agents[Math.floor(Math.random() * agents.length)];
-    if (!STATE.agents[id].isMoving && STATE.agents[id].status === 'online') {
-      moveAgent(id, LOCATIONS.breakRoom.x, LOCATIONS.breakRoom.y, () => {
-        addChat(id, '☕ Coffee break!');
-        setTimeout(() => returnToDesk(id), 4000);
-      });
-    }
-  }
-}, 8000);
-
-// ==================
-// INIT
-// ==================
-function init() {
-  addChat('john', '🏢 Office is online. Ready for tasks.');
-  renderTeam();
-  renderMeetings();
-  renderTasks();
-  loadServerTasks();
-  setInterval(updateAgents, 16);
-  setInterval(loadServerTasks, 10000); // Poll every 10s
-  render();
-  updateClock();
-}
-
-init();
-  </script>
+        let currentEmployee = null;
+        let chatHistories = {};
+        
+        // Initialize
+        function init() {
+            renderEmployeeList();
+            renderDesks();
+            renderVentures();
+            setupChatInput();
+        }
+        
+        function renderEmployeeList() {
+            const list = document.getElementById('employee-list');
+            list.innerHTML = '';
+            
+            for (const [id, emp] of Object.entries(TEAM)) {
+                const div = document.createElement('div');
+                div.className = 'employee' + (currentEmployee === id ? ' active' : '');
+                div.onclick = () => selectEmployee(id);
+                div.innerHTML = `
+                    <div class="employee-avatar">${emp.emoji}</div>
+                    <div class="employee-info">
+                        <h3>${emp.name}</h3>
+                        <p>${emp.role}</p>
+                    </div>
+                    <div class="employee-status ${emp.isHuman ? 'busy' : 'online'}"></div>
+                `;
+                list.appendChild(div);
+            }
+        }
+        
+        function renderDesks() {
+            const canvas = document.getElementById('office-canvas');
+            canvas.innerHTML = '';
+            
+            for (const [id, emp] of Object.entries(TEAM)) {
+                const desk = document.createElement('div');
+                desk.className = 'desk' + (currentEmployee === id ? ' active' : '');
+                desk.style.left = emp.desk.x + 'px';
+                desk.style.top = emp.desk.y + 'px';
+                desk.onclick = () => selectEmployee(id);
+                desk.innerHTML = `
+                    <div class="desk-emoji">${emp.emoji}</div>
+                    <div class="desk-name">${emp.name}</div>
+                    <div class="desk-role">${emp.role}</div>
+                `;
+                canvas.appendChild(desk);
+            }
+        }
+        
+        function renderVentures() {
+            const bar = document.getElementById('ventures-bar');
+            bar.innerHTML = '<div style="font-size: 8px; color: var(--accent); padding: 5px;">🚀 VENTURES:</div>';
+            
+            VENTURES.forEach(v => {
+                const card = document.createElement('div');
+                card.className = 'venture-card';
+                card.innerHTML = `
+                    <h4>${v.name}</h4>
+                    <p>${v.desc}</p>
+                    <span class="venture-status ${v.status}">${v.status.toUpperCase()}</span>
+                `;
+                if (v.url) card.style.cursor = 'pointer';
+                if (v.url) card.onclick = () => window.open(v.url, '_blank');
+                bar.appendChild(card);
+            });
+        }
+        
+        function selectEmployee(id) {
+            currentEmployee = id;
+            const emp = TEAM[id];
+            
+            // Update UI
+            renderEmployeeList();
+            renderDesks();
+            
+            // Update chat header
+            document.getElementById('chat-avatar').textContent = emp.emoji;
+            document.getElementById('chat-name').textContent = emp.name;
+            document.getElementById('chat-role').textContent = emp.role + (emp.model ? ` • ${emp.model}` : ' • Human');
+            
+            // Enable chat input (except for Don)
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            if (emp.isHuman) {
+                input.disabled = true;
+                input.placeholder = "Can't message the CEO directly here";
+                btn.disabled = true;
+            } else {
+                input.disabled = false;
+                input.placeholder = `Message ${emp.name}...`;
+                btn.disabled = false;
+            }
+            
+            // Load chat history
+            renderChatHistory(id);
+        }
+        
+        function renderChatHistory(id) {
+            const messages = document.getElementById('chat-messages');
+            const history = chatHistories[id] || [];
+            
+            if (history.length === 0) {
+                const emp = TEAM[id];
+                if (!emp.isHuman) {
+                    messages.innerHTML = `
+                        <div class="message agent">
+                            <div class="message-name">${emp.emoji} ${emp.name}</div>
+                            <div class="message-bubble">${emp.greeting}</div>
+                        </div>
+                    `;
+                } else {
+                    messages.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                            <p>👔 This is the CEO</p>
+                            <p style="margin-top: 10px;">Commands come from here</p>
+                        </div>
+                    `;
+                }
+            } else {
+                messages.innerHTML = history.map(m => `
+                    <div class="message ${m.role}">
+                        <div class="message-name">${m.name}</div>
+                        <div class="message-bubble">${m.text}</div>
+                    </div>
+                `).join('');
+            }
+            
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        function setupChatInput() {
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            
+            btn.onclick = sendMessage;
+            input.onkeypress = (e) => { if (e.key === 'Enter') sendMessage(); };
+        }
+        
+        async function sendMessage() {
+            if (!currentEmployee) return;
+            const emp = TEAM[currentEmployee];
+            if (emp.isHuman) return;
+            
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            input.value = '';
+            
+            // Add to history
+            if (!chatHistories[currentEmployee]) chatHistories[currentEmployee] = [];
+            chatHistories[currentEmployee].push({ role: 'user', name: '👔 Don', text });
+            renderChatHistory(currentEmployee);
+            
+            // Show typing indicator
+            const messages = document.getElementById('chat-messages');
+            const typing = document.createElement('div');
+            typing.className = 'message agent typing';
+            typing.innerHTML = `<div class="message-name">${emp.emoji} ${emp.name}</div><div class="message-bubble">Thinking...</div>`;
+            messages.appendChild(typing);
+            messages.scrollTop = messages.scrollHeight;
+            
+            // Call API
+            try {
+                let response;
+                if (emp.provider === 'ollama') {
+                    const res = await fetch('http://localhost:11434/api/generate', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            model: emp.model,
+                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. Be helpful and brief. The CEO says: ${text}`,
+                            stream: false
+                        })
+                    });
+                    const data = await res.json();
+                    response = data.response;
+                } else if (emp.provider === 'openrouter') {
+                    // For Tim, fall back to Ollama for now (API key would be needed)
+                    const res = await fetch('http://localhost:11434/api/generate', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            model: 'llama3.2:latest',
+                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. You're a technical expert. Be helpful and brief. The CEO says: ${text}`,
+                            stream: false
+                        })
+                    });
+                    const data = await res.json();
+                    response = data.response;
+                } else {
+                    response = "This agent requires a different interface.";
+                }
+                
+                // Remove typing indicator
+                typing.remove();
+                
+                // Add response to history
+                chatHistories[currentEmployee].push({ role: 'agent', name: `${emp.emoji} ${emp.name}`, text: response });
+                renderChatHistory(currentEmployee);
+                
+            } catch (e) {
+                typing.remove();
+                chatHistories[currentEmployee].push({ role: 'agent', name: `${emp.emoji} ${emp.name}`, text: 'Error: ' + e.message });
+                renderChatHistory(currentEmployee);
+            }
+        }
+        
+        init();
+    </script>
 </body>
 </html>
