@@ -1,38 +1,41 @@
 #!/bin/bash
-# LeanOps Office Startup Script
-# ==============================
+# LeanOps HQ - Start all services
 
-cd "$(dirname "$0")"
+echo "🏢 Starting LeanOps HQ..."
 
-# Load environment variables
-if [ -f .env ]; then
-  echo "📋 Loading .env..."
-  export $(grep -v '^#' .env | xargs)
-fi
+cd ~/multi-agent-team
 
-# Check Ollama
-echo "🔍 Checking Ollama..."
-if curl -s http://localhost:11434/api/tags > /dev/null 2>&1; then
-  echo "✅ Ollama running"
-else
-  echo "⚠️  Ollama not running - Bobby and Maria won't work"
-  echo "   Start with: ollama serve"
-fi
+# Kill any existing processes
+pkill -f "http.server 8080" 2>/dev/null
+pkill -f "http.server 8090" 2>/dev/null
+pkill -f "server.py" 2>/dev/null
+pkill -f "waul-brain.py" 2>/dev/null
+sleep 2
 
-# Check OpenRouter key
-if [ -z "$OPENROUTER_API_KEY" ]; then
-  echo "⚠️  OPENROUTER_API_KEY not set - Tim won't work"
-  echo "   Add to .env file"
-else
-  echo "✅ OpenRouter key configured"
-fi
+# Start office UI (port 8080)
+echo "📺 Starting Office UI on port 8080..."
+cd ~/multi-agent-team/office && python3 -m http.server 8080 > /dev/null 2>&1 &
 
-# Start server
-PORT=${1:-8080}
+# Start sandbox (port 8090)
+echo "🧪 Starting Sandbox on port 8090..."
+cd ~/multi-agent-team/sandbox/ventures && python3 -m http.server 8090 > /dev/null 2>&1 &
+
+# Start API server (port 8086)
+echo "⚙️ Starting API server on port 8086..."
+cd ~/multi-agent-team && python3 server.py > /tmp/leanops-api.log 2>&1 &
+
+# Start Waul's brain (port 8087)
+echo "🧠 Starting Waul's Brain on port 8087..."
+cd ~/multi-agent-team && python3 waul-brain.py > /tmp/waul-brain.log 2>&1 &
+
+sleep 3
+
 echo ""
-echo "🏢 Starting LeanOps Office on http://localhost:$PORT"
-echo "   Press Ctrl+C to stop"
+echo "✅ All services started!"
 echo ""
-
-cd office
-python3 -m http.server $PORT
+echo "   🏢 Office UI:    http://localhost:8080"
+echo "   🧪 Sandbox:      http://localhost:8090"
+echo "   ⚙️ API Server:   http://localhost:8086"
+echo "   🧠 Waul Brain:   http://localhost:8087"
+echo ""
+echo "Open http://localhost:8080 to access LeanOps HQ"

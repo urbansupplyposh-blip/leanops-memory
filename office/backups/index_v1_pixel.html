@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeanOps HQ - Venture Studio</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --bg-dark: #1a1c2c;
+            --bg-medium: #2a2d3e;
+            --bg-light: #3a3d4e;
+            --accent: #00d9ff;
+            --accent2: #ff6b6b;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --success: #4ade80;
+            --warning: #fbbf24;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 10px;
+            line-height: 1.8;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(180deg, var(--bg-medium) 0%, var(--bg-dark) 100%);
+            padding: 15px 20px;
+            border-bottom: 3px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            image-rendering: pixelated;
+        }
+        
+        .logo-text h1 {
+            font-size: 14px;
+            color: var(--accent);
+        }
+        
+        .logo-text p {
+            font-size: 8px;
+            color: var(--text-dim);
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 8px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            color: var(--accent);
+            font-size: 12px;
+        }
+        
+        /* Main Layout */
+        .main {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        
+        /* Sidebar - Employee List */
+        .sidebar {
+            width: 220px;
+            background: var(--bg-medium);
+            border-right: 3px solid var(--bg-light);
+            overflow-y: auto;
+        }
+        
+        .sidebar-title {
+            padding: 15px;
+            font-size: 10px;
+            color: var(--accent);
+            border-bottom: 2px solid var(--bg-light);
+        }
+        
+        .employee {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--bg-light);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .employee:hover {
+            background: var(--bg-light);
+        }
+        
+        .employee.active {
+            background: var(--bg-light);
+            border-left: 3px solid var(--accent);
+        }
+        
+        .employee-avatar {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            image-rendering: pixelated;
+        }
+        
+        .employee-info h3 {
+            font-size: 9px;
+            margin-bottom: 3px;
+        }
+        
+        .employee-info p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .employee-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: auto;
+        }
+        
+        .employee-status.online { background: var(--success); }
+        .employee-status.busy { background: var(--warning); }
+        
+        /* Office View */
+        .office-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .office-canvas {
+            flex: 1;
+            background: 
+                linear-gradient(90deg, var(--bg-light) 1px, transparent 1px),
+                linear-gradient(var(--bg-light) 1px, transparent 1px),
+                var(--bg-dark);
+            background-size: 32px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Pixel Desks */
+        .desk {
+            position: absolute;
+            background: var(--bg-medium);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .desk:hover {
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+        
+        .desk.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+        
+        .desk-emoji {
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        
+        .desk-name {
+            font-size: 7px;
+            text-align: center;
+            color: var(--text);
+        }
+        
+        .desk-role {
+            font-size: 6px;
+            text-align: center;
+            color: var(--text-dim);
+        }
+        
+        /* Chat Panel */
+        .chat-panel {
+            width: 350px;
+            background: var(--bg-medium);
+            border-left: 3px solid var(--bg-light);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 15px;
+            border-bottom: 2px solid var(--bg-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chat-header-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .chat-header-info h3 {
+            font-size: 10px;
+            color: var(--accent);
+        }
+        
+        .chat-header-info p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .message {
+            margin-bottom: 12px;
+            max-width: 85%;
+        }
+        
+        .message.user {
+            margin-left: auto;
+        }
+        
+        .message-bubble {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 8px;
+            line-height: 1.6;
+        }
+        
+        .message.user .message-bubble {
+            background: var(--accent);
+            color: var(--bg-dark);
+        }
+        
+        .message.agent .message-bubble {
+            background: var(--bg-light);
+        }
+        
+        .message-name {
+            font-size: 6px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        
+        .chat-input {
+            padding: 15px;
+            border-top: 2px solid var(--bg-light);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            background: var(--bg-dark);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 8px;
+        }
+        
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .chat-input button {
+            background: var(--accent);
+            border: none;
+            border-radius: 4px;
+            padding: 10px 15px;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 8px;
+            cursor: pointer;
+        }
+        
+        .chat-input button:hover {
+            filter: brightness(1.2);
+        }
+        
+        /* Ventures Panel */
+        .ventures-bar {
+            background: var(--bg-medium);
+            border-top: 3px solid var(--bg-light);
+            padding: 10px 20px;
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+        }
+        
+        .venture-card {
+            background: var(--bg-dark);
+            border: 2px solid var(--bg-light);
+            border-radius: 4px;
+            padding: 10px 15px;
+            min-width: 150px;
+        }
+        
+        .venture-card h4 {
+            font-size: 8px;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+        
+        .venture-card p {
+            font-size: 7px;
+            color: var(--text-dim);
+        }
+        
+        .venture-status {
+            font-size: 6px;
+            margin-top: 5px;
+            padding: 3px 6px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .venture-status.live { background: var(--success); color: var(--bg-dark); }
+        .venture-status.building { background: var(--warning); color: var(--bg-dark); }
+        .venture-status.planning { background: var(--accent); color: var(--bg-dark); }
+        
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .typing {
+            animation: pulse 1s infinite;
+        }
+        
+        .nav-btn {
+            background: var(--accent);
+            color: var(--bg-dark);
+            padding: 10px 15px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 8px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        
+        .nav-btn:hover {
+            filter: brightness(1.2);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">🏢</div>
+            <div class="logo-text">
+                <h1>LEANOPS HQ</h1>
+                <p>VENTURE STUDIO</p>
+            </div>
+        </div>
+        <div class="header-stats">
+            <div class="stat">
+                <div class="stat-value" id="venture-count">3</div>
+                <div>VENTURES</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="team-count">5</div>
+                <div>TEAM</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="status">ONLINE</div>
+                <div>STATUS</div>
+            </div>
+            <a href="activity.html" class="nav-btn">📋 LIVE ACTIVITY</a>
+        </div>
+    </div>
+    
+    <div class="main">
+        <div class="sidebar">
+            <div class="sidebar-title">👥 TEAM</div>
+            <div id="employee-list"></div>
+        </div>
+        
+        <div class="office-area">
+            <div class="office-canvas" id="office-canvas"></div>
+            <div class="ventures-bar" id="ventures-bar"></div>
+        </div>
+        
+        <div class="chat-panel" id="chat-panel">
+            <div class="chat-header" id="chat-header">
+                <div class="chat-header-avatar" id="chat-avatar">💬</div>
+                <div class="chat-header-info">
+                    <h3 id="chat-name">Select Employee</h3>
+                    <p id="chat-role">Click on a team member to chat</p>
+                </div>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                    <p>👈 Select a team member</p>
+                    <p style="margin-top: 10px;">to start chatting</p>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="chat-input" placeholder="Type a message..." disabled>
+                <button id="chat-send" disabled>SEND</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Team Configuration
+        const TEAM = {
+            don: { 
+                name: 'Don', emoji: '👔', role: 'CEO', 
+                color: '#f39c12', model: null, isHuman: true,
+                desk: { x: 50, y: 30 },
+                greeting: "I'm the CEO. I give the orders around here."
+            },
+            john: { 
+                name: 'John', emoji: '🫡', role: 'VP', 
+                color: '#4a9eff', model: 'claude', provider: 'openclaw',
+                desk: { x: 200, y: 30 },
+                greeting: "John here. I handle final approvals. What needs my attention?"
+            },
+            waul: { 
+                name: 'Waul', emoji: '👨‍💼', role: 'Floor Manager', 
+                color: '#17a2b8', model: 'kimi-k2.5:cloud', provider: 'ollama',
+                desk: { x: 350, y: 30 },
+                greeting: "Waul here, managing the floor. What do you need, Boss?"
+            },
+            bobby: { 
+                name: 'Bobby', emoji: '📊', role: 'Analyst', 
+                color: '#e74c3c', model: 'llama3.2:latest', provider: 'ollama',
+                desk: { x: 100, y: 150 },
+                greeting: "Bobby here, ready to analyze. What data do you need crunched?"
+            },
+            maria: { 
+                name: 'Maria', emoji: '📝', role: 'Bookkeeper', 
+                color: '#2ecc71', model: 'llama3.2:latest', provider: 'ollama',
+                desk: { x: 250, y: 150 },
+                greeting: "Maria here. I keep the Ledger updated. How can I help?"
+            },
+            tim: { 
+                name: 'Tim', emoji: '⚙️', role: 'Tech Lead', 
+                color: '#9b59b6', model: 'gpt-4o', provider: 'openrouter',
+                desk: { x: 400, y: 150 },
+                greeting: "Tim here. Ready to build. What are we coding?"
+            }
+        };
+        
+        const VENTURES = [
+            { name: 'QuickInvoice', desc: 'Invoice Generator', status: 'live', url: 'http://localhost:8090/invoice-generator/' },
+            { name: 'QuickPoll', desc: 'Survey Tool', status: 'building' },
+            { name: 'WaitlistBoost', desc: 'Viral Waitlists', status: 'planning' }
+        ];
+        
+        let currentEmployee = null;
+        let chatHistories = {};
+        
+        // Initialize
+        function init() {
+            renderEmployeeList();
+            renderDesks();
+            renderVentures();
+            setupChatInput();
+        }
+        
+        function renderEmployeeList() {
+            const list = document.getElementById('employee-list');
+            list.innerHTML = '';
+            
+            for (const [id, emp] of Object.entries(TEAM)) {
+                const div = document.createElement('div');
+                div.className = 'employee' + (currentEmployee === id ? ' active' : '');
+                div.onclick = () => selectEmployee(id);
+                div.innerHTML = `
+                    <div class="employee-avatar">${emp.emoji}</div>
+                    <div class="employee-info">
+                        <h3>${emp.name}</h3>
+                        <p>${emp.role}</p>
+                    </div>
+                    <div class="employee-status ${emp.isHuman ? 'busy' : 'online'}"></div>
+                `;
+                list.appendChild(div);
+            }
+        }
+        
+        function renderDesks() {
+            const canvas = document.getElementById('office-canvas');
+            canvas.innerHTML = '';
+            
+            for (const [id, emp] of Object.entries(TEAM)) {
+                const desk = document.createElement('div');
+                desk.className = 'desk' + (currentEmployee === id ? ' active' : '');
+                desk.style.left = emp.desk.x + 'px';
+                desk.style.top = emp.desk.y + 'px';
+                desk.onclick = () => selectEmployee(id);
+                desk.innerHTML = `
+                    <div class="desk-emoji">${emp.emoji}</div>
+                    <div class="desk-name">${emp.name}</div>
+                    <div class="desk-role">${emp.role}</div>
+                `;
+                canvas.appendChild(desk);
+            }
+        }
+        
+        function renderVentures() {
+            const bar = document.getElementById('ventures-bar');
+            bar.innerHTML = '<div style="font-size: 8px; color: var(--accent); padding: 5px;">🚀 VENTURES:</div>';
+            
+            VENTURES.forEach(v => {
+                const card = document.createElement('div');
+                card.className = 'venture-card';
+                card.innerHTML = `
+                    <h4>${v.name}</h4>
+                    <p>${v.desc}</p>
+                    <span class="venture-status ${v.status}">${v.status.toUpperCase()}</span>
+                `;
+                if (v.url) card.style.cursor = 'pointer';
+                if (v.url) card.onclick = () => window.open(v.url, '_blank');
+                bar.appendChild(card);
+            });
+        }
+        
+        function selectEmployee(id) {
+            currentEmployee = id;
+            const emp = TEAM[id];
+            
+            // Update UI
+            renderEmployeeList();
+            renderDesks();
+            
+            // Update chat header
+            document.getElementById('chat-avatar').textContent = emp.emoji;
+            document.getElementById('chat-name').textContent = emp.name;
+            document.getElementById('chat-role').textContent = emp.role + (emp.model ? ` • ${emp.model}` : ' • Human');
+            
+            // Enable chat input (except for Don)
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            if (emp.isHuman) {
+                input.disabled = true;
+                input.placeholder = "Can't message the CEO directly here";
+                btn.disabled = true;
+            } else {
+                input.disabled = false;
+                input.placeholder = `Message ${emp.name}...`;
+                btn.disabled = false;
+            }
+            
+            // Load chat history
+            renderChatHistory(id);
+        }
+        
+        function renderChatHistory(id) {
+            const messages = document.getElementById('chat-messages');
+            const history = chatHistories[id] || [];
+            
+            if (history.length === 0) {
+                const emp = TEAM[id];
+                if (!emp.isHuman) {
+                    messages.innerHTML = `
+                        <div class="message agent">
+                            <div class="message-name">${emp.emoji} ${emp.name}</div>
+                            <div class="message-bubble">${emp.greeting}</div>
+                        </div>
+                    `;
+                } else {
+                    messages.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                            <p>👔 This is the CEO</p>
+                            <p style="margin-top: 10px;">Commands come from here</p>
+                        </div>
+                    `;
+                }
+            } else {
+                messages.innerHTML = history.map(m => `
+                    <div class="message ${m.role}">
+                        <div class="message-name">${m.name}</div>
+                        <div class="message-bubble">${m.text}</div>
+                    </div>
+                `).join('');
+            }
+            
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        function setupChatInput() {
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            
+            btn.onclick = sendMessage;
+            input.onkeypress = (e) => { if (e.key === 'Enter') sendMessage(); };
+        }
+        
+        async function sendMessage() {
+            if (!currentEmployee) return;
+            const emp = TEAM[currentEmployee];
+            if (emp.isHuman) return;
+            
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            input.value = '';
+            
+            // Add to history
+            if (!chatHistories[currentEmployee]) chatHistories[currentEmployee] = [];
+            chatHistories[currentEmployee].push({ role: 'user', name: '👔 Don', text });
+            renderChatHistory(currentEmployee);
+            
+            // Show typing indicator
+            const messages = document.getElementById('chat-messages');
+            const typing = document.createElement('div');
+            typing.className = 'message agent typing';
+            typing.innerHTML = `<div class="message-name">${emp.emoji} ${emp.name}</div><div class="message-bubble">Thinking...</div>`;
+            messages.appendChild(typing);
+            messages.scrollTop = messages.scrollHeight;
+            
+            // Call API
+            try {
+                let response;
+                if (emp.provider === 'ollama') {
+                    const res = await fetch('http://localhost:11434/api/generate', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            model: emp.model,
+                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. Be helpful and brief. The CEO says: ${text}`,
+                            stream: false
+                        })
+                    });
+                    const data = await res.json();
+                    response = data.response;
+                } else if (emp.provider === 'openrouter') {
+                    // For Tim, fall back to Ollama for now (API key would be needed)
+                    const res = await fetch('http://localhost:11434/api/generate', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            model: 'llama3.2:latest',
+                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. You're a technical expert. Be helpful and brief. The CEO says: ${text}`,
+                            stream: false
+                        })
+                    });
+                    const data = await res.json();
+                    response = data.response;
+                } else {
+                    response = "This agent requires a different interface.";
+                }
+                
+                // Remove typing indicator
+                typing.remove();
+                
+                // Add response to history
+                chatHistories[currentEmployee].push({ role: 'agent', name: `${emp.emoji} ${emp.name}`, text: response });
+                renderChatHistory(currentEmployee);
+                
+            } catch (e) {
+                typing.remove();
+                chatHistories[currentEmployee].push({ role: 'agent', name: `${emp.emoji} ${emp.name}`, text: 'Error: ' + e.message });
+                renderChatHistory(currentEmployee);
+            }
+        }
+        
+        init();
+    </script>
+</body>
+</html>

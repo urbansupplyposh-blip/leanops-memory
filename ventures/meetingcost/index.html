@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeetingCost.live - See What Meetings Really Cost</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0a0a;
+            --card: #141414;
+            --border: #2a2a2a;
+            --text: #ffffff;
+            --muted: #888888;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 480px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .tagline {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            margin-bottom: 0.5rem;
+        }
+
+        input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-size: 1.25rem;
+            font-weight: 500;
+            text-align: center;
+            width: 100%;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .cost-display {
+            text-align: center;
+            padding: 2rem 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .cost-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .cost-value {
+            font-size: 3.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent);
+        }
+
+        .cost-value.running {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .time-elapsed {
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-top: 0.5rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-secondary {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #3a3a3a;
+        }
+
+        .btn-share {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            margin-top: 1rem;
+        }
+
+        .btn-share:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Summary Card (for sharing) */
+        .summary-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 100;
+        }
+
+        .summary-overlay.visible {
+            display: flex;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 16px;
+            padding: 2.5rem;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        .summary-card .brand {
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.1em;
+        }
+
+        .summary-card .summary-cost {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-card .summary-label {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .close-summary {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            line-height: 1;
+        }
+
+        .close-summary:hover {
+            color: var(--text);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💸 MeetingCost.live</h1>
+            <p class="tagline">See what meetings really cost</p>
+        </header>
+
+        <div class="card">
+            <div class="inputs">
+                <div class="input-group">
+                    <label for="attendees">Attendees</label>
+                    <input type="number" id="attendees" value="5" min="1" max="100">
+                </div>
+                <div class="input-group">
+                    <label for="rate">$/Hour (avg)</label>
+                    <input type="number" id="rate" value="75" min="1" max="1000">
+                </div>
+            </div>
+
+            <div class="cost-display">
+                <div class="cost-label">Meeting Cost</div>
+                <div class="cost-value" id="cost">$0.00</div>
+                <div class="time-elapsed" id="elapsed">00:00:00</div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-primary" id="startBtn">Start</button>
+                <button class="btn-danger" id="stopBtn" style="display: none;">Stop</button>
+                <button class="btn-secondary" id="resetBtn">Reset</button>
+            </div>
+
+            <button class="btn-share" id="shareBtn">📤 Share Summary</button>
+        </div>
+
+        <footer>
+            Built by <a href="#">LeanOps</a> — Time is money
+        </footer>
+    </div>
+
+    <!-- Summary Card Overlay -->
+    <div class="summary-overlay" id="summaryOverlay">
+        <div class="summary-card" id="summaryCard">
+            <button class="close-summary" id="closeSummary">×</button>
+            <div class="brand">MEETINGCOST.LIVE</div>
+            <div class="summary-cost" id="summaryCost">$0.00</div>
+            <div class="summary-label">spent in this meeting</div>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-value" id="summaryAttendees">5</div>
+                    <div class="stat-label">Attendees</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="summaryDuration">00:00</div>
+                    <div class="stat-label">Duration</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="summaryRate">$75/hr</div>
+                    <div class="stat-label">Avg Rate</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let isRunning = false;
+        let startTime = null;
+        let elapsedMs = 0;
+        let intervalId = null;
+
+        // Elements
+        const attendeesInput = document.getElementById('attendees');
+        const rateInput = document.getElementById('rate');
+        const costDisplay = document.getElementById('cost');
+        const elapsedDisplay = document.getElementById('elapsed');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const shareBtn = document.getElementById('shareBtn');
+        const summaryOverlay = document.getElementById('summaryOverlay');
+        const closeSummary = document.getElementById('closeSummary');
+
+        // Calculate cost per second
+        function getCostPerSecond() {
+            const attendees = parseInt(attendeesInput.value) || 1;
+            const hourlyRate = parseFloat(rateInput.value) || 75;
+            return (attendees * hourlyRate) / 3600;
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            if (amount >= 1000) {
+                return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return '$' + amount.toFixed(2);
+        }
+
+        // Format time
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return [hours, minutes, seconds]
+                .map(v => v.toString().padStart(2, '0'))
+                .join(':');
+        }
+
+        // Format short duration
+        function formatShortDuration(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            if (minutes >= 60) {
+                const hours = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return `${hours}h ${mins}m`;
+            }
+            return `${minutes}m ${seconds}s`;
+        }
+
+        // Update display
+        function updateDisplay() {
+            const currentElapsed = isRunning 
+                ? elapsedMs + (Date.now() - startTime)
+                : elapsedMs;
+            
+            const seconds = currentElapsed / 1000;
+            const cost = seconds * getCostPerSecond();
+            
+            costDisplay.textContent = formatCurrency(cost);
+            elapsedDisplay.textContent = formatTime(currentElapsed);
+        }
+
+        // Start timer
+        function start() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            startTime = Date.now();
+            
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'block';
+            attendeesInput.disabled = true;
+            rateInput.disabled = true;
+            costDisplay.classList.add('running');
+            
+            intervalId = setInterval(updateDisplay, 100);
+        }
+
+        // Stop timer
+        function stop() {
+            if (!isRunning) return;
+            
+            isRunning = false;
+            elapsedMs += Date.now() - startTime;
+            startTime = null;
+            
+            startBtn.style.display = 'block';
+            startBtn.textContent = 'Resume';
+            stopBtn.style.display = 'none';
+            attendeesInput.disabled = false;
+            rateInput.disabled = false;
+            costDisplay.classList.remove('running');
+            
+            clearInterval(intervalId);
+            updateDisplay();
+        }
+
+        // Reset timer
+        function reset() {
+            stop();
+            elapsedMs = 0;
+            startBtn.textContent = 'Start';
+            updateDisplay();
+        }
+
+        // Show summary
+        function showSummary() {
+            const currentElapsed = isRunning 
+                ? elapsedMs + (Date.now() - startTime)
+                : elapsedMs;
+            
+            const seconds = currentElapsed / 1000;
+            const cost = seconds * getCostPerSecond();
+            
+            document.getElementById('summaryCost').textContent = formatCurrency(cost);
+            document.getElementById('summaryAttendees').textContent = attendeesInput.value;
+            document.getElementById('summaryDuration').textContent = formatShortDuration(currentElapsed);
+            document.getElementById('summaryRate').textContent = '$' + rateInput.value + '/hr';
+            
+            summaryOverlay.classList.add('visible');
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', start);
+        stopBtn.addEventListener('click', stop);
+        resetBtn.addEventListener('click', reset);
+        shareBtn.addEventListener('click', showSummary);
+        closeSummary.addEventListener('click', () => summaryOverlay.classList.remove('visible'));
+        summaryOverlay.addEventListener('click', (e) => {
+            if (e.target === summaryOverlay) {
+                summaryOverlay.classList.remove('visible');
+            }
+        });
+
+        // Recalculate on input change (when not running)
+        attendeesInput.addEventListener('input', updateDisplay);
+        rateInput.addEventListener('input', updateDisplay);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            
+            if (e.code === 'Space') {
+                e.preventDefault();
+                isRunning ? stop() : start();
+            } else if (e.code === 'KeyR') {
+                reset();
+            } else if (e.code === 'KeyS') {
+                showSummary();
+            }
+        });
+
+        // Initial display
+        updateDisplay();
+    </script>
+</body>
+</html>

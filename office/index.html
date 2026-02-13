@@ -664,29 +664,59 @@
             // Call API
             try {
                 let response;
-                if (emp.provider === 'ollama') {
-                    const res = await fetch('http://localhost:11434/api/generate', {
+                
+                // WAUL uses the brain endpoint for execution capability
+                if (currentEmployee === 'waul') {
+                    const res = await fetch('http://localhost:8087/waul', {
                         method: 'POST',
-                        body: JSON.stringify({
-                            model: emp.model,
-                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. Be helpful and brief. The CEO says: ${text}`,
-                            stream: false
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ instruction: text })
+                    });
+                    const data = await res.json();
+                    
+                    // Format response with any action results
+                    response = data.waul_response || '';
+                    if (data.results && data.results.length > 0) {
+                        response += '\n\n📋 Actions taken:';
+                        data.results.forEach(r => {
+                            if (r.action === 'delegate') {
+                                response += `\n• Delegated to ${r.agent}: ${r.response?.substring(0, 100)}...`;
+                            } else if (r.action === 'exec') {
+                                response += `\n• Executed: ${r.stdout?.substring(0, 100) || r.error}`;
+                            } else if (r.action === 'write_file') {
+                                response += `\n• Wrote file: ${r.path}`;
+                            } else if (r.action === 'create_venture') {
+                                response += `\n• Created venture: ${r.name}`;
+                            }
+                        });
+                    }
+                    
+                } else if (emp.provider === 'ollama') {
+                    // Bobby, Maria use direct delegation through Waul brain
+                    const res = await fetch('http://localhost:8087/delegate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            agent: currentEmployee, 
+                            task: `The CEO says: ${text}. Respond helpfully and briefly.`
                         })
                     });
                     const data = await res.json();
                     response = data.response;
+                    
                 } else if (emp.provider === 'openrouter') {
-                    // For Tim, fall back to Ollama for now (API key would be needed)
-                    const res = await fetch('http://localhost:11434/api/generate', {
+                    // Tim uses delegation through Waul brain
+                    const res = await fetch('http://localhost:8087/delegate', {
                         method: 'POST',
-                        body: JSON.stringify({
-                            model: 'llama3.2:latest',
-                            prompt: `You are ${emp.name}, ${emp.role} at LeanOps. You're a technical expert. Be helpful and brief. The CEO says: ${text}`,
-                            stream: false
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            agent: 'tim', 
+                            task: `The CEO says: ${text}. Respond helpfully as a tech lead.`
                         })
                     });
                     const data = await res.json();
                     response = data.response;
+                    
                 } else {
                     response = "This agent requires a different interface.";
                 }
