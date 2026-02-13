@@ -45,7 +45,40 @@ const STATE = {
   activities: [],
   pendingTasks: [],
   activeMeeting: null,
-  chat: []
+  chat: [],
+  meetingHistory: [
+    {
+      id: 1,
+      title: 'Office Revamp Planning',
+      time: '15:05',
+      date: '2026-02-13',
+      status: 'approved',
+      outcome: 'UI revamp approved - React + Tailwind stack',
+      contributions: [
+        { agent: 'bobby', action: 'Created Decision Packet' },
+        { agent: 'maria', action: 'Documented decisions' },
+        { agent: 'tim', action: 'Technical assessment' },
+        { agent: 'john', action: 'Approved proposal' }
+      ]
+    },
+    {
+      id: 2,
+      title: 'Meetings Tab + Autonomy Policy',
+      time: '15:23',
+      date: '2026-02-13',
+      status: 'approved',
+      outcome: 'New meetings tab + employee autonomy for low-effort features',
+      contributions: [
+        { agent: 'don', action: 'Approved directly' },
+        { agent: 'maria', action: 'Documented to Ledger' },
+        { agent: 'tim', action: 'Implementing UI changes' }
+      ]
+    }
+  ],
+  upcomingMeetings: [
+    { title: 'Daily Standup', time: '09:00', participants: ['bobby', 'maria', 'tim'] },
+    { title: 'Feature Review', time: '14:00', participants: ['bobby', 'maria', 'tim', 'john'] }
+  ]
 };
 
 // Initialize agents with positions
@@ -331,6 +364,23 @@ async function conductMeeting(topic) {
   });
   
   STATE.activeMeeting = null;
+  
+  // Add to history
+  STATE.meetingHistory.unshift({
+    id: Date.now(),
+    title: topic,
+    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+    date: new Date().toISOString().split('T')[0],
+    status: 'approved',
+    outcome: 'Discussed and documented',
+    contributions: [
+      { agent: 'bobby', action: 'Analysis provided' },
+      { agent: 'maria', action: 'Documented to Ledger' },
+      { agent: 'tim', action: 'Technical review' },
+      { agent: 'john', action: 'Approved' }
+    ]
+  });
+  renderMeetings();
 }
 
 async function callAgent(agentId, prompt) {
@@ -467,6 +517,45 @@ function renderApprovals() {
   `).join('');
 }
 
+function renderMeetings() {
+  // Upcoming
+  const upcoming = document.getElementById('upcomingMeetings');
+  if (STATE.upcomingMeetings.length === 0) {
+    upcoming.innerHTML = '<p style="color:#666;font-size:12px;">No upcoming meetings</p>';
+  } else {
+    upcoming.innerHTML = STATE.upcomingMeetings.map(m => `
+      <div class="meeting-card">
+        <div class="meeting-title">${m.title}</div>
+        <div class="meeting-time">⏰ ${m.time}</div>
+        <div style="font-size:11px;">${m.participants.map(p => AGENTS[p]?.emoji || '👤').join(' ')}</div>
+      </div>
+    `).join('');
+  }
+  
+  // Past meetings
+  const past = document.getElementById('pastMeetings');
+  if (STATE.meetingHistory.length === 0) {
+    past.innerHTML = '<p style="color:#666;font-size:12px;">No past meetings</p>';
+  } else {
+    past.innerHTML = STATE.meetingHistory.map(m => `
+      <div class="meeting-card past ${m.status}">
+        <div class="meeting-title">${m.title}</div>
+        <div class="meeting-time">📅 ${m.date} at ${m.time}</div>
+        <div class="meeting-outcome">${m.status === 'approved' ? '✅' : '❌'} ${m.outcome}</div>
+        <div class="meeting-contributions">
+          <strong>Contributions:</strong>
+          ${m.contributions.map(c => `
+            <div class="contribution">
+              <span>${AGENTS[c.agent]?.emoji || '👤'}</span>
+              <span>${AGENTS[c.agent]?.name || c.agent}: ${c.action}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
 function renderTeam() {
   const list = document.getElementById('teamList');
   list.innerHTML = Object.entries(AGENTS).map(([id, agent]) => `
@@ -526,6 +615,7 @@ updateClock();
 
 function init() {
   renderTeam();
+  renderMeetings();
   renderApprovals();
   setInterval(updateAgents, 16);
   render();
@@ -545,4 +635,60 @@ function init() {
   }, 5000);
 }
 
+// Autonomous feature creation (low-effort, no approval needed)
+async function autonomousFeature(agentId, idea) {
+  const agent = STATE.agents[agentId];
+  if (!agent || agentId === 'don' || agentId === 'john') return;
+  
+  addChat(agentId, `💡 Self-initiated: "${idea}"`);
+  agent.status = 'busy';
+  
+  // Move to desk, work on it
+  await delay(1000);
+  addChat(agentId, 'Working on it...');
+  
+  await delay(2000);
+  addChat(agentId, '✅ Done! (Low-effort, no approval needed)');
+  addChat('maria', `📝 Logged to Ledger: ${idea}`);
+  
+  agent.status = 'online';
+  
+  // Log to meeting history as autonomous
+  STATE.meetingHistory.unshift({
+    id: Date.now(),
+    title: `Autonomous: ${idea}`,
+    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+    date: new Date().toISOString().split('T')[0],
+    status: 'approved',
+    outcome: 'Self-approved (low-effort, additive only)',
+    contributions: [
+      { agent: agentId, action: 'Created feature' },
+      { agent: 'maria', action: 'Documented' }
+    ]
+  });
+  renderMeetings();
+}
+
+// Simulate employees being proactive
+function simulateProactivity() {
+  const ideas = [
+    { agent: 'bobby', idea: 'Added tooltip hints to UI' },
+    { agent: 'tim', idea: 'Optimized animation performance' },
+    { agent: 'maria', idea: 'Created meeting template in Ledger' },
+    { agent: 'bobby', idea: 'Added loading indicator' },
+    { agent: 'tim', idea: 'Fixed minor CSS alignment' }
+  ];
+  
+  setInterval(() => {
+    if (STATE.activeMeeting) return;
+    if (Math.random() < 0.05) { // 5% chance every interval
+      const item = ideas[Math.floor(Math.random() * ideas.length)];
+      if (!STATE.agents[item.agent].isMoving && STATE.agents[item.agent].status === 'online') {
+        autonomousFeature(item.agent, item.idea);
+      }
+    }
+  }, 30000); // Check every 30 seconds
+}
+
+simulateProactivity();
 init();

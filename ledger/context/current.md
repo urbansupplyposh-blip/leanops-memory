@@ -1,21 +1,29 @@
 # Current Context
-**Updated:** 2026-02-13 15:12
+**Updated:** 2026-02-13 15:23
 
 ## Active Focus
-- Office UI revamp for online business operations
+- Implementing Meetings Tab for virtual office
+- New employee autonomy policy active
 
 ## Team Status
-- Bobby: Available
-- Maria: Available  
-- Tim: Available
-- John: Reviewing
+- Bobby: Working on features (autonomous mode)
+- Maria: Documenting to Ledger
+- Tim: Implementing Meetings tab
+- John: Overseeing
 
-## Pending Approvals
-- None
+## New Policy: Employee Autonomy
+**LOW-EFFORT features can be self-approved if:**
+- Does not alter existing mechanics
+- Is additive only
+- Created by Bobby, Maria, or Tim
+
+## Active Projects
+1. Meetings Tab - shows schedule, history, contributions
+2. Office UI improvements (ongoing)
 
 ## Recent Decisions
-- Approved: Office UI revamp (React + Tailwind stack)
-- Tim assigned as tech lead for implementation
+- ✅ Meetings Tab approved
+- ✅ Employee autonomy policy approved
 
 ## Blockers
 - None

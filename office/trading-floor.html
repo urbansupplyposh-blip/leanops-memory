@@ -257,6 +257,60 @@
     ::-webkit-scrollbar-track { background: #0a0a0f; }
     ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
     
+    /* Meetings */
+    .meeting-card {
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #1a1a25;
+      border-radius: 8px;
+      border-left: 3px solid #4a9eff;
+    }
+    
+    .meeting-card.past {
+      border-left-color: #666;
+      opacity: 0.8;
+    }
+    
+    .meeting-card.approved { border-left-color: #2ecc71; }
+    .meeting-card.rejected { border-left-color: #e74c3c; }
+    
+    .meeting-title {
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    
+    .meeting-time {
+      font-size: 10px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+    
+    .meeting-outcome {
+      font-size: 11px;
+      padding: 5px 8px;
+      background: rgba(46, 204, 113, 0.2);
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    
+    .meeting-contributions {
+      font-size: 11px;
+      color: #aaa;
+    }
+    
+    .contribution {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px solid #2a2a3a;
+    }
+    
+    .contribution:last-child {
+      border-bottom: none;
+    }
+    
     /* Toast */
     .toast {
       position: fixed;
@@ -290,6 +344,7 @@
     <div class="side-panel">
       <div class="panel-tabs">
         <button class="tab-btn active" data-tab="activity">📜 Live</button>
+        <button class="tab-btn" data-tab="meetings">📅 Meetings</button>
         <button class="tab-btn" data-tab="team">👥 Team</button>
         <button class="tab-btn" data-tab="approvals">✅ Tasks</button>
       </div>
@@ -302,6 +357,18 @@
               <div class="chat-sender">🫡 John</div>
               Office is online. Ready for tasks.
             </div>
+          </div>
+        </div>
+        
+        <!-- Meetings Tab -->
+        <div class="tab-pane" id="tab-meetings">
+          <div class="meetings-section">
+            <h3 style="font-size:13px;margin-bottom:10px;color:#4a9eff;">📅 Upcoming</h3>
+            <div id="upcomingMeetings"></div>
+          </div>
+          <div class="meetings-section" style="margin-top:20px;">
+            <h3 style="font-size:13px;margin-bottom:10px;color:#f39c12;">📋 Past Meetings</h3>
+            <div id="pastMeetings"></div>
           </div>
         </div>
         
