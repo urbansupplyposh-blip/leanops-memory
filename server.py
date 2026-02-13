@@ -142,9 +142,9 @@ def run_workflow(task):
     note_file = LEDGER_PATH / "projects" / f"{datetime.now().strftime('%Y-%m-%d')}_{task.get('id', 'task')}.md"
     note_file.parent.mkdir(exist_ok=True)
     
-    # Tim implements - ACTUALLY WRITE CODE
-    print("⚙️ Tim implementing...")
-    tim_resp = call_ollama("Tim", "Tech Lead", f"Write JavaScript code (a single function or component) that implements: {topic}. Output ONLY the code, no explanation.")
+    # Tim implements - ACTUALLY WRITE CODE (uses OpenRouter)
+    print("⚙️ Tim implementing (OpenRouter)...")
+    tim_resp = call_openrouter("Tim", "Tech Lead", f"Write JavaScript code (a single function or component) that implements: {topic}. Output ONLY the code, no explanation.")
     
     # Waul reviews before John (saves John's expensive API calls)
     print("👨‍💼 Waul reviewing...")
@@ -206,11 +206,11 @@ Pending...
 
 
 def call_ollama(name, role, prompt):
-    """Call Ollama API with default model"""
+    """Call Ollama API with default model (Bobby, Maria)"""
     return call_ollama_model(name, role, prompt, "llama3.2:latest")
 
 def call_ollama_model(name, role, prompt, model):
-    """Call Ollama API with specific model"""
+    """Call Ollama API with specific model (Waul uses kimi-k2.5:cloud)"""
     try:
         import urllib.request
         data = json.dumps({
@@ -231,6 +231,53 @@ def call_ollama_model(name, role, prompt, model):
     except Exception as e:
         print(f"  ⚠️ Ollama error ({model}): {e}")
         return None
+
+def call_openrouter(name, role, prompt):
+    """Call OpenRouter API for Tim (gpt-5.2-codex)"""
+    try:
+        import urllib.request
+        import os
+        
+        api_key = os.environ.get('OPENROUTER_API_KEY', '')
+        if not api_key:
+            # Try loading from .env
+            env_path = Path(__file__).parent / '.env'
+            if env_path.exists():
+                for line in env_path.read_text().splitlines():
+                    if line.startswith('OPENROUTER_API_KEY='):
+                        api_key = line.split('=', 1)[1].strip()
+                        break
+        
+        if not api_key:
+            print("  ⚠️ No OPENROUTER_API_KEY found")
+            return call_ollama(name, role, prompt)  # Fallback to Ollama
+        
+        data = json.dumps({
+            "model": "openai/gpt-4o",
+            "messages": [
+                {"role": "system", "content": f"You are {name}, {role} at LeanOps. Be very brief (under 40 words)."},
+                {"role": "user", "content": prompt}
+            ],
+            "max_tokens": 200
+        }).encode()
+        
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "HTTP-Referer": "https://leanops.local",
+                "X-Title": "LeanOps"
+            }
+        )
+        
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read())
+            return result.get('choices', [{}])[0].get('message', {}).get('content', '')[:200]
+    except Exception as e:
+        print(f"  ⚠️ OpenRouter error: {e}")
+        return call_ollama(name, role, prompt)  # Fallback to Ollama
 
 
 if __name__ == '__main__':
