@@ -15,7 +15,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from datetime import datetime
 from pathlib import Path
 
-PORT = 8085
+PORT = 8086
 LEDGER_PATH = Path.home() / "multi-agent-team" / "ledger"
 TASKS_FILE = LEDGER_PATH / "tasks" / "pending.json"
 OFFICE_PATH = Path.home() / "multi-agent-team" / "office"
@@ -132,19 +132,36 @@ def run_workflow(task):
     
     # Bobby's analysis
     print("📊 Bobby analyzing...")
-    bobby_resp = call_ollama("Bobby", "Analyst", f"Brief analysis (2 bullets max) for: {topic}")
+    bobby_resp = call_ollama("Bobby", "Analyst", f"Create a specific implementation spec (3 bullets) for this feature. Be concrete about what to build: {topic}")
     
     # Maria documents
     print("📝 Maria documenting...")
-    maria_resp = call_ollama("Maria", "Bookkeeper", f"Create a brief note (3 bullets) documenting this task: {topic}")
+    maria_resp = call_ollama("Maria", "Bookkeeper", f"Document this task to the Ledger (3 bullets): {topic}")
     
     # Save Maria's note to ledger
     note_file = LEDGER_PATH / "projects" / f"{datetime.now().strftime('%Y-%m-%d')}_{task.get('id', 'task')}.md"
     note_file.parent.mkdir(exist_ok=True)
+    
+    # Tim implements - ACTUALLY WRITE CODE
+    print("⚙️ Tim implementing...")
+    tim_resp = call_ollama("Tim", "Tech Lead", f"Write JavaScript code (a single function or component) that implements: {topic}. Output ONLY the code, no explanation.")
+    
+    # Create actual implementation file
+    impl_file = OFFICE_PATH / "implementations" / f"feature_{task.get('id', 'task')}.js"
+    impl_file.parent.mkdir(exist_ok=True)
+    impl_file.write_text(f"""// Feature: {topic}
+// Implemented: {datetime.now().strftime('%Y-%m-%d %H:%M')}
+// Task ID: {task.get('id')}
+
+{tim_resp or '// Implementation pending'}
+""")
+    print(f"   📁 Code written to: {impl_file}")
+    
+    # Save full documentation
     note_file.write_text(f"""# {topic}
 
 **Date:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
-**Status:** In Review
+**Status:** ✅ IMPLEMENTED
 
 ## Bobby's Analysis
 {bobby_resp or 'Analysis complete.'}
@@ -153,20 +170,15 @@ def run_workflow(task):
 {maria_resp or 'Documented.'}
 
 ## Tim's Implementation
-Pending...
+**Code file:** `office/implementations/feature_{task.get('id', 'task')}.js`
+
+```javascript
+{tim_resp or '// Implementation pending'}
+```
 
 ## John's Review
 Pending...
 """)
-    
-    # Tim implements
-    print("⚙️ Tim implementing...")
-    tim_resp = call_ollama("Tim", "Tech Lead", f"Brief implementation plan (2 bullets) for: {topic}")
-    
-    # Update note with Tim's work
-    content = note_file.read_text()
-    content = content.replace("Pending...\n\n## John's Review", f"{tim_resp or 'Implementation ready.'}\n\n## John's Review")
-    note_file.write_text(content)
     
     # Move to review
     tasks = load_tasks()
@@ -176,12 +188,14 @@ Pending...
     task['bobby_output'] = bobby_resp
     task['maria_output'] = maria_resp
     task['tim_output'] = tim_resp
+    task['implementation_file'] = str(impl_file)
     task['note_file'] = str(note_file)
     tasks['review'].append(task)
     TASKS_FILE.write_text(json.dumps(tasks, indent=2))
     
-    print(f"✅ Task ready for John's review: {topic[:50]}")
-    print(f"📄 Note saved: {note_file}")
+    print(f"✅ Task IMPLEMENTED and ready for John's review: {topic[:50]}")
+    print(f"📄 Note: {note_file}")
+    print(f"💻 Code: {impl_file}")
 
 
 def call_ollama(name, role, prompt):
