@@ -72,4 +72,21 @@ else
     log "✅ Tunnel OK"
 fi
 
+# Check sandbox server (port 8090)
+if ! curl -s -o /dev/null -w "%{http_code}" http://localhost:8090/ | grep -q "200"; then
+    log "❌ Sandbox server DOWN on port 8090"
+    log "🔧 Restarting sandbox server..."
+    pkill -f "http.server 8090" 2>/dev/null
+    sleep 2
+    cd "$HOME/multi-agent-team/sandbox/ventures" && python3 -m http.server 8090 > /dev/null 2>&1 &
+    sleep 3
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8090/ | grep -q "200"; then
+        log "✅ Sandbox server restored"
+    else
+        log "⚠️ Sandbox server still having issues"
+    fi
+else
+    log "✅ Sandbox server OK"
+fi
+
 log "✅ Health check complete"
