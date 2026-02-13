@@ -375,6 +375,22 @@
         .typing {
             animation: pulse 1s infinite;
         }
+        
+        .nav-btn {
+            background: var(--accent);
+            color: var(--bg-dark);
+            padding: 10px 15px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 8px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        
+        .nav-btn:hover {
+            filter: brightness(1.2);
+            transform: translateY(-2px);
+        }
     </style>
 </head>
 <body>
@@ -399,6 +415,7 @@
                 <div class="stat-value" id="status">ONLINE</div>
                 <div>STATUS</div>
             </div>
+            <a href="activity.html" class="nav-btn">📋 LIVE ACTIVITY</a>
         </div>
     </div>
     
