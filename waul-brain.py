@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
 """
-Waul's Brain - Execution Layer
-Allows Waul to execute commands, manage files, and delegate to team.
+Waul's Brain - Execution Layer with Action Capability
+Waul can now execute real actions: edit files, delegate, run commands
 """
 
 import json
 import subprocess
 import os
 import re
+import ssl
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 import urllib.request
 
 PORT = 8087
 BASE_DIR = Path.home() / "multi-agent-team"
+OFFICE_DIR = BASE_DIR / "office"
+VENTURES_DIR = BASE_DIR / "sandbox" / "ventures"
 OLLAMA_URL = "http://localhost:11434/api/generate"
+
+ssl_context = ssl.create_default_context()
+ssl_context.check_hostname = False
+ssl_context.verify_mode = ssl.CERT_NONE
 
 def call_ollama(model, prompt):
     """Call Ollama API"""
     try:
-        data = json.dumps({
-            "model": model,
-            "prompt": prompt,
-            "stream": False
-        }).encode()
+        data = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode()
         req = urllib.request.Request(OLLAMA_URL, data=data, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read()).get('response', '')
@@ -40,29 +43,193 @@ def call_openrouter(prompt):
             for line in env_path.read_text().splitlines():
                 if line.startswith('OPENROUTER_API_KEY='):
                     api_key = line.split('=', 1)[1].strip()
-        
         if not api_key:
-            return call_ollama("llama3.2:latest", prompt)  # Fallback
+            return call_ollama("llama3.2:latest", prompt)
         
         data = json.dumps({
             "model": "openai/gpt-4o",
             "messages": [{"role": "user", "content": prompt}],
-            "max_tokens": 500
+            "max_tokens": 1000
         }).encode()
         
         req = urllib.request.Request(
             "https://openrouter.ai/api/v1/chat/completions",
             data=data,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}"
-            }
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
         )
-        import ssl; ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE; resp = urllib.request.urlopen(req, timeout=60, context=ctx); # as resp:
+        with urllib.request.urlopen(req, timeout=60, context=ssl_context) as resp:
             result = json.loads(resp.read())
             return result.get('choices', [{}])[0].get('message', {}).get('content', '')
     except Exception as e:
-        return f"Error: {e}"
+        return call_ollama("llama3.2:latest", f"You are Tim, Tech Lead. {prompt}")
+
+def parse_intent(instruction):
+    """Parse instruction to determine action type"""
+    instruction_lower = instruction.lower()
+    
+    # Edit website
+    if any(x in instruction_lower for x in ['edit website', 'change website', 'update website', 'modify website', 'edit the website', 'change the website']):
+        return 'edit_website'
+    
+    # Edit specific file
+    if any(x in instruction_lower for x in ['edit file', 'modify file', 'change file', 'update file']):
+        return 'edit_file'
+    
+    # Create venture
+    if any(x in instruction_lower for x in ['create venture', 'new venture', 'build venture', 'start venture', 'make venture']):
+        return 'create_venture'
+    
+    # Create page
+    if any(x in instruction_lower for x in ['create page', 'new page', 'add page', 'make page']):
+        return 'create_page'
+    
+    # Delegate to team
+    if any(x in instruction_lower for x in ['have bobby', 'tell bobby', 'ask bobby', 'bobby should']):
+        return 'delegate_bobby'
+    if any(x in instruction_lower for x in ['have maria', 'tell maria', 'ask maria', 'maria should']):
+        return 'delegate_maria'
+    if any(x in instruction_lower for x in ['have tim', 'tell tim', 'ask tim', 'tim should', 'tim build', 'tim create', 'tim code']):
+        return 'delegate_tim'
+    
+    # List files
+    if any(x in instruction_lower for x in ['list files', 'show files', 'what files', 'list ventures', 'show ventures']):
+        return 'list_files'
+    
+    # Run command
+    if any(x in instruction_lower for x in ['run command', 'execute', 'run ']):
+        return 'run_command'
+    
+    return 'conversation'
+
+def execute_action(intent, instruction):
+    """Execute the parsed action"""
+    results = []
+    
+    if intent == 'edit_website':
+        # Ask Tim to generate the edit
+        tim_response = call_openrouter(f"""You are Tim, Tech Lead. The CEO wants to edit the website.
+Instruction: {instruction}
+
+The main website file is at ~/multi-agent-team/office/index.html
+Generate the specific code changes needed. Be precise about what HTML/CSS/JS to add or modify.
+If it's a simple change, provide the exact code snippet.""")
+        
+        results.append({
+            "action": "edit_website",
+            "status": "Tim analyzed the request",
+            "tim_response": tim_response[:500]
+        })
+        
+        # Try to extract and apply code if Tim provided it
+        if '```' in tim_response:
+            results.append({
+                "action": "code_ready",
+                "message": "Tim provided code. Say 'apply it' to have me update the file, or give more specific instructions."
+            })
+    
+    elif intent == 'create_venture':
+        # Extract venture name
+        words = instruction.lower().replace('create venture', '').replace('new venture', '').replace('called', '').replace('named', '').strip().split()
+        name = words[0] if words else 'new-venture'
+        name = re.sub(r'[^a-z0-9-]', '', name)
+        
+        venture_path = VENTURES_DIR / name
+        venture_path.mkdir(parents=True, exist_ok=True)
+        
+        # Create basic files
+        (venture_path / "index.html").write_text(f"""<!DOCTYPE html>
+<html>
+<head>
+    <title>{name.title()}</title>
+    <style>
+        body {{ font-family: sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }}
+        h1 {{ color: #333; }}
+    </style>
+</head>
+<body>
+    <h1>{name.title()}</h1>
+    <p>Coming soon...</p>
+</body>
+</html>""")
+        
+        (venture_path / "README.md").write_text(f"# {name.title()}\n\nNew venture created by Waul.\n")
+        
+        results.append({
+            "action": "create_venture",
+            "name": name,
+            "path": str(venture_path),
+            "url": f"http://localhost:8090/{name}/",
+            "status": "created"
+        })
+    
+    elif intent == 'create_page':
+        # Extract page details from instruction
+        tim_response = call_openrouter(f"""You are Tim. Create a simple HTML page based on this request:
+{instruction}
+
+Output ONLY the HTML code, no explanation. Make it look good with inline CSS.""")
+        
+        # Try to save the page
+        page_name = "new-page"
+        words = instruction.lower().split()
+        for i, w in enumerate(words):
+            if w in ['called', 'named'] and i+1 < len(words):
+                page_name = re.sub(r'[^a-z0-9-]', '', words[i+1])
+                break
+        
+        page_path = OFFICE_DIR / f"{page_name}.html"
+        if '<!DOCTYPE' in tim_response or '<html' in tim_response:
+            page_path.write_text(tim_response)
+            results.append({
+                "action": "create_page",
+                "path": str(page_path),
+                "url": f"http://localhost:8080/{page_name}.html",
+                "status": "created"
+            })
+        else:
+            results.append({
+                "action": "create_page",
+                "status": "Tim's response",
+                "content": tim_response[:500]
+            })
+    
+    elif intent == 'delegate_bobby':
+        task = instruction.lower().replace('have bobby', '').replace('tell bobby', '').replace('ask bobby', '').replace('bobby should', '').strip()
+        response = call_ollama("llama3.2:latest", f"You are Bobby, Analyst at LeanOps. {task}")
+        results.append({"action": "delegate", "agent": "bobby", "response": response[:500]})
+    
+    elif intent == 'delegate_maria':
+        task = instruction.lower().replace('have maria', '').replace('tell maria', '').replace('ask maria', '').replace('maria should', '').strip()
+        response = call_ollama("llama3.2:latest", f"You are Maria, Bookkeeper at LeanOps. {task}")
+        results.append({"action": "delegate", "agent": "maria", "response": response[:500]})
+    
+    elif intent == 'delegate_tim':
+        task = instruction.lower().replace('have tim', '').replace('tell tim', '').replace('ask tim', '').replace('tim should', '').strip()
+        response = call_openrouter(f"You are Tim, Tech Lead at LeanOps. {task}")
+        results.append({"action": "delegate", "agent": "tim", "response": response[:500]})
+    
+    elif intent == 'list_files':
+        if 'venture' in instruction.lower():
+            ventures = [d.name for d in VENTURES_DIR.iterdir() if d.is_dir()] if VENTURES_DIR.exists() else []
+            results.append({"action": "list", "ventures": ventures})
+        else:
+            files = [f.name for f in OFFICE_DIR.iterdir() if f.is_file()] if OFFICE_DIR.exists() else []
+            results.append({"action": "list", "files": files})
+    
+    elif intent == 'run_command':
+        # Extract command - be careful with this
+        cmd = instruction.lower().replace('run command', '').replace('execute', '').strip()
+        allowed = ['ls', 'cat', 'echo', 'git status', 'git log']
+        if any(cmd.startswith(a) for a in allowed):
+            try:
+                result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=10, cwd=str(BASE_DIR))
+                results.append({"action": "exec", "command": cmd, "output": result.stdout[:500]})
+            except Exception as e:
+                results.append({"action": "exec", "error": str(e)})
+        else:
+            results.append({"action": "exec", "error": "Command not in allowlist"})
+    
+    return results
 
 class WaulBrain(BaseHTTPRequestHandler):
     def _send_json(self, data, status=200):
@@ -81,29 +248,8 @@ class WaulBrain(BaseHTTPRequestHandler):
     
     def do_GET(self):
         path = urlparse(self.path).path
-        
         if path == '/status':
-            self._send_json({"status": "online", "agent": "waul", "model": "kimi-k2.5:cloud"})
-        
-        elif path == '/team':
-            self._send_json({
-                "team": {
-                    "waul": {"role": "Floor Manager", "model": "kimi-k2.5:cloud", "status": "online"},
-                    "bobby": {"role": "Analyst", "model": "llama3.2:latest", "status": "online"},
-                    "maria": {"role": "Bookkeeper", "model": "llama3.2:latest", "status": "online"},
-                    "tim": {"role": "Tech Lead", "model": "gpt-4o", "status": "online"}
-                }
-            })
-        
-        elif path == '/ventures':
-            ventures_dir = BASE_DIR / "sandbox" / "ventures"
-            ventures = []
-            if ventures_dir.exists():
-                for d in ventures_dir.iterdir():
-                    if d.is_dir():
-                        ventures.append(d.name)
-            self._send_json({"ventures": ventures})
-        
+            self._send_json({"status": "online", "agent": "waul", "model": "kimi-k2.5:cloud", "actions_enabled": True})
         else:
             self._send_json({"error": "Unknown endpoint"}, 404)
     
@@ -112,50 +258,39 @@ class WaulBrain(BaseHTTPRequestHandler):
         content_length = int(self.headers.get('Content-Length', 0))
         body = json.loads(self.rfile.read(content_length)) if content_length else {}
         
-        # Main Waul endpoint - process instructions
         if path == '/waul':
             instruction = body.get('instruction', '')
             if not instruction:
-                self._send_json({"error": "No instruction provided"}, 400)
+                self._send_json({"error": "No instruction"}, 400)
                 return
             
-            # Ask Waul to process and return structured actions
-            waul_prompt = f"""You are Waul, Trading Floor Manager at LeanOps. 
-You can execute actions by returning JSON commands.
-
-Available actions:
-- {{"action": "delegate", "agent": "bobby|maria|tim", "task": "description"}}
-- {{"action": "exec", "command": "shell command"}}
-- {{"action": "write_file", "path": "relative/path", "content": "content"}}
-- {{"action": "read_file", "path": "relative/path"}}
-- {{"action": "create_venture", "name": "venture-name"}}
-- {{"action": "respond", "message": "your response"}}
-
-Instruction from Don: {instruction}
-
-Respond with a JSON array of actions to take. Be decisive and execute."""
-
-            waul_response = call_ollama("kimi-k2.5:cloud", waul_prompt)
+            # Parse intent and execute actions
+            intent = parse_intent(instruction)
+            action_results = []
             
-            # Try to extract JSON actions from response
-            results = []
-            try:
-                # Find JSON in response
-                json_match = re.search(r'\[.*\]', waul_response, re.DOTALL)
-                if json_match:
-                    actions = json.loads(json_match.group())
-                    for action in actions:
-                        result = self._execute_action(action)
-                        results.append(result)
-                else:
-                    # No JSON found, just respond
-                    results.append({"action": "respond", "result": waul_response})
-            except json.JSONDecodeError:
-                results.append({"action": "respond", "result": waul_response})
+            if intent != 'conversation':
+                action_results = execute_action(intent, instruction)
             
-            self._send_json({"waul_response": waul_response, "results": results})
+            # Get Waul's conversational response
+            action_summary = ""
+            if action_results:
+                action_summary = f"\n\nActions taken: {json.dumps(action_results, indent=2)}"
+            
+            waul_response = call_ollama("kimi-k2.5:cloud", 
+                f"""You are Waul, Trading Floor Manager at LeanOps. You CAN execute actions.
+                
+The CEO says: {instruction}
+
+{f"You executed these actions: {action_summary}" if action_results else ""}
+
+Respond helpfully. If you took actions, summarize what you did. Be brief and direct.""")
+            
+            self._send_json({
+                "waul_response": waul_response,
+                "intent": intent,
+                "actions": action_results
+            })
         
-        # Direct delegation to team members
         elif path == '/delegate':
             agent = body.get('agent', '').lower()
             task = body.get('task', '')
@@ -167,150 +302,20 @@ Respond with a JSON array of actions to take. Be decisive and execute."""
             elif agent == 'tim':
                 response = call_openrouter(f"You are Tim, Tech Lead at LeanOps. {task}")
             else:
-                self._send_json({"error": f"Unknown agent: {agent}"}, 400)
+                self._send_json({"error": f"Unknown agent"}, 400)
                 return
             
-            self._send_json({"agent": agent, "task": task, "response": response})
-        
-        # Execute shell command
-        elif path == '/exec':
-            command = body.get('command', '')
-            if not command:
-                self._send_json({"error": "No command provided"}, 400)
-                return
-            
-            # Safety: only allow certain commands
-            allowed_prefixes = ['ls', 'cat', 'echo', 'mkdir', 'cp', 'mv', 'git', 'curl', 'python3', 'node', 'npm']
-            if not any(command.strip().startswith(p) for p in allowed_prefixes):
-                self._send_json({"error": "Command not allowed"}, 403)
-                return
-            
-            try:
-                result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=30, cwd=str(BASE_DIR))
-                self._send_json({"command": command, "stdout": result.stdout, "stderr": result.stderr, "returncode": result.returncode})
-            except subprocess.TimeoutExpired:
-                self._send_json({"error": "Command timed out"}, 500)
-            except Exception as e:
-                self._send_json({"error": str(e)}, 500)
-        
-        # Write file
-        elif path == '/write':
-            filepath = body.get('path', '')
-            content = body.get('content', '')
-            if not filepath:
-                self._send_json({"error": "No path provided"}, 400)
-                return
-            
-            full_path = BASE_DIR / filepath
-            full_path.parent.mkdir(parents=True, exist_ok=True)
-            full_path.write_text(content)
-            self._send_json({"status": "written", "path": str(full_path), "bytes": len(content)})
-        
-        # Read file
-        elif path == '/read':
-            filepath = body.get('path', '')
-            if not filepath:
-                self._send_json({"error": "No path provided"}, 400)
-                return
-            
-            full_path = BASE_DIR / filepath
-            if full_path.exists():
-                self._send_json({"path": str(full_path), "content": full_path.read_text()[:5000]})
-            else:
-                self._send_json({"error": "File not found"}, 404)
-        
-        # Create new venture
-        elif path == '/create-venture':
-            name = body.get('name', '').lower().replace(' ', '-')
-            if not name:
-                self._send_json({"error": "No name provided"}, 400)
-                return
-            
-            venture_dir = BASE_DIR / "sandbox" / "ventures" / name
-            venture_dir.mkdir(parents=True, exist_ok=True)
-            
-            # Create basic files
-            (venture_dir / "index.html").write_text(f"""<!DOCTYPE html>
-<html>
-<head><title>{name}</title></head>
-<body><h1>{name}</h1><p>Coming soon...</p></body>
-</html>""")
-            (venture_dir / "README.md").write_text(f"# {name}\n\nNew venture.\n")
-            
-            self._send_json({"status": "created", "venture": name, "path": str(venture_dir)})
+            self._send_json({"agent": agent, "response": response})
         
         else:
             self._send_json({"error": "Unknown endpoint"}, 404)
     
-    def _execute_action(self, action):
-        """Execute a single action from Waul"""
-        action_type = action.get('action', '')
-        
-        if action_type == 'delegate':
-            agent = action.get('agent', '')
-            task = action.get('task', '')
-            if agent == 'bobby':
-                resp = call_ollama("llama3.2:latest", f"You are Bobby, Analyst. {task}")
-            elif agent == 'maria':
-                resp = call_ollama("llama3.2:latest", f"You are Maria, Bookkeeper. {task}")
-            elif agent == 'tim':
-                resp = call_openrouter(f"You are Tim, Tech Lead. {task}")
-            else:
-                resp = f"Unknown agent: {agent}"
-            return {"action": "delegate", "agent": agent, "response": resp[:500]}
-        
-        elif action_type == 'exec':
-            command = action.get('command', '')
-            allowed = ['ls', 'cat', 'echo', 'mkdir', 'cp', 'git']
-            if any(command.startswith(p) for p in allowed):
-                try:
-                    result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=30, cwd=str(BASE_DIR))
-                    return {"action": "exec", "stdout": result.stdout[:500]}
-                except:
-                    return {"action": "exec", "error": "Failed"}
-            return {"action": "exec", "error": "Not allowed"}
-        
-        elif action_type == 'write_file':
-            path = action.get('path', '')
-            content = action.get('content', '')
-            if path:
-                full_path = BASE_DIR / path
-                full_path.parent.mkdir(parents=True, exist_ok=True)
-                full_path.write_text(content)
-                return {"action": "write_file", "path": str(full_path), "status": "written"}
-            return {"action": "write_file", "error": "No path"}
-        
-        elif action_type == 'read_file':
-            path = action.get('path', '')
-            if path:
-                full_path = BASE_DIR / path
-                if full_path.exists():
-                    return {"action": "read_file", "content": full_path.read_text()[:1000]}
-            return {"action": "read_file", "error": "Not found"}
-        
-        elif action_type == 'create_venture':
-            name = action.get('name', '').lower().replace(' ', '-')
-            if name:
-                venture_dir = BASE_DIR / "sandbox" / "ventures" / name
-                venture_dir.mkdir(parents=True, exist_ok=True)
-                return {"action": "create_venture", "name": name, "status": "created"}
-            return {"action": "create_venture", "error": "No name"}
-        
-        elif action_type == 'respond':
-            return {"action": "respond", "message": action.get('message', '')}
-        
-        return {"action": action_type, "error": "Unknown action"}
-    
     def log_message(self, format, *args):
-        print(f"[Waul Brain] {args[0]}")
+        print(f"[Waul] {args[0]}")
 
 if __name__ == '__main__':
-    print(f"🧠 Waul's Brain starting on port {PORT}...")
-    print(f"   POST /waul - Main instruction endpoint")
-    print(f"   POST /delegate - Delegate to team")
-    print(f"   POST /exec - Execute commands")
-    print(f"   POST /write - Write files")
-    print(f"   POST /read - Read files")
-    print(f"   POST /create-venture - Create new venture")
+    print(f"🧠 Waul Brain v2.0 - Actions Enabled")
+    print(f"   Port: {PORT}")
+    print(f"   Actions: edit_website, create_venture, create_page, delegate, list_files, run_command")
     server = HTTPServer(('', PORT), WaulBrain)
     server.serve_forever()

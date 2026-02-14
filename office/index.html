@@ -759,7 +759,7 @@
                 
                 // Route to correct endpoint based on agent
                 if (currentEmployee === 'waul') {
-                    // Waul uses brain for execution
+                    // Waul uses brain for execution with ACTIONS
                     const res = await fetch('http://localhost:8087/waul', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -767,6 +767,24 @@
                     });
                     const data = await res.json();
                     response = data.waul_response || 'No response';
+                    
+                    // Show action results if any
+                    if (data.actions && data.actions.length > 0) {
+                        response += '\n\n📋 Actions taken:';
+                        data.actions.forEach(a => {
+                            if (a.action === 'list') {
+                                response += '\n• ' + (a.ventures ? 'Ventures: ' + a.ventures.join(', ') : 'Files: ' + (a.files||[]).join(', '));
+                            } else if (a.action === 'create_venture') {
+                                response += '\n• Created: ' + a.name + ' → ' + a.url;
+                            } else if (a.action === 'create_page') {
+                                response += '\n• Page: ' + (a.url || a.status);
+                            } else if (a.action === 'delegate') {
+                                response += '\n• ' + a.agent + ' says: ' + (a.response||'').substring(0,80) + '...';
+                            } else if (a.action === 'edit_website') {
+                                response += '\n• Edit: ' + a.status;
+                            }
+                        });
+                    }
                 } else if (currentEmployee === 'john') {
                     // John reminder - uses main chat
                     response = "For complex tasks requiring John (Claude), use the main OpenClaw chat. I'm here for quick questions.";
