@@ -58,7 +58,7 @@ def call_openrouter(prompt):
                 "Authorization": f"Bearer {api_key}"
             }
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        import ssl; ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE; resp = urllib.request.urlopen(req, timeout=60, context=ctx); # as resp:
             result = json.loads(resp.read())
             return result.get('choices', [{}])[0].get('message', {}).get('content', '')
     except Exception as e:
