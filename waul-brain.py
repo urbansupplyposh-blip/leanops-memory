@@ -47,7 +47,7 @@ def call_openrouter(prompt):
             return call_ollama("llama3.2:latest", prompt)
         
         data = json.dumps({
-            "model": "openai/gpt-4o",
+            "model": "openai/gpt-5.2-codex",
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": 1000
         }).encode()
