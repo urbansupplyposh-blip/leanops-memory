@@ -1,0 +1,33 @@
+{
+  "pending": [],
+  "approved": [
+    {
+      "id": "99999",
+      "title": "Dark Mode Toggle",
+      "author": "Tim",
+      "description": "Toggle button for dark/light mode in office UI",
+      "previewUrl": "http://localhost:8090/implementations/feature_99999.js",
+      "approved_at": "2026-02-14T19:33:00.000Z",
+      "status": "approved"
+    },
+    {
+      "id": "12345",
+      "title": "Test Feature from Don",
+      "author": "Team",
+      "description": "Initial test feature implementation",
+      "previewUrl": "http://localhost:8090/implementations/feature_12345.js",
+      "approved_at": "2026-02-14T19:33:00.000Z",
+      "status": "approved"
+    },
+    {
+      "id": "contact-form",
+      "title": "Contact Form",
+      "author": "Tim",
+      "description": "Simple contact form with email validation",
+      "previewUrl": "http://localhost:8090/implementations/build-contact-form.js",
+      "approved_at": "2026-02-14T19:33:00.000Z",
+      "status": "approved"
+    }
+  ],
+  "denied": []
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "4-Hour Briefing - 12:00 AM",
+    "schedule": {"kind": "cron", "expr": "0 0 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 12:00 AM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  },
+  {
+    "name": "4-Hour Briefing - 4:00 AM",
+    "schedule": {"kind": "cron", "expr": "0 4 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 4:00 AM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  },
+  {
+    "name": "4-Hour Briefing - 8:00 AM",
+    "schedule": {"kind": "cron", "expr": "0 8 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 8:00 AM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  },
+  {
+    "name": "4-Hour Briefing - 12:00 PM",
+    "schedule": {"kind": "cron", "expr": "0 12 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 12:00 PM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  },
+  {
+    "name": "4-Hour Briefing - 4:00 PM",
+    "schedule": {"kind": "cron", "expr": "0 16 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 4:00 PM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  },
+  {
+    "name": "4-Hour Briefing - 8:00 PM",
+    "schedule": {"kind": "cron", "expr": "0 20 * * *", "tz": "America/New_York"},
+    "sessionTarget": "isolated",
+    "payload": {"kind": "agentTurn", "message": "4-HOUR BRIEFING — 8:00 PM EST\n\nGenerate CEO briefing covering last 4 hours. Check memory files, sessions, cron runs. Compile activity summary, tasks completed, issues, cost summary. Save to Obsidian and send iMessage summary to +16462499616.", "timeoutSeconds": 120},
+    "delivery": {"mode": "announce", "channel": "imessage", "to": "+16462499616"}
+  }
+]

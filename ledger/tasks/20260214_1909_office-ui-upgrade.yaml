@@ -1,0 +1,60 @@
+task_id: "20260214_1909"
+title: "Office UI Major Upgrade"
+priority: HIGH
+assigned_to: Tim
+model: openai/gpt-5.2-codex
+no_claude: true
+
+requirements:
+  1_staging_system:
+    description: "Preview/staging for unapproved work"
+    details:
+      - Employees can execute their own ideas
+      - Work appears in a NEW tab/preview site (not main)
+      - Preview URL: localhost:8091 or /preview route
+      - Only moves to main site after Don approval
+  
+  2_approval_dashboard:
+    description: "CEO approval interface on team.html"
+    details:
+      - Add "Pending Approvals" section
+      - Show project name, description, preview link
+      - Approve/Deny buttons
+      - On approve: push to main site
+      - On deny: archive with reason
+  
+  3_project_directory:
+    description: "Directory of all venture websites"
+    details:
+      - New section showing all created projects
+      - Links to each project site
+      - Auto-updates every 30 minutes
+      - Show status (live/preview/archived)
+  
+  4_auto_refresh:
+    description: "30-minute refresh cycle"
+    details:
+      - Website auto-refreshes every 30 minutes
+      - Chats MUST persist across refresh (localStorage)
+      - Use WebSocket reconnect or state preservation
+  
+  5_chat_cleanup:
+    description: "Daily chat refresh"
+    details:
+      - Chats clear once per day (midnight or configurable)
+      - Store chat history in localStorage with timestamp
+      - Clear chats older than 24 hours
+      - Prevents clogging
+  
+  6_obsidian_integration:
+    description: "All notes to Obsidian"
+    details:
+      - Maria saves all notes to /Users/jarvis/Desktop/Openclaw Vault/
+      - Use the 7-folder structure already set up
+      - API endpoint to write notes to Obsidian path
+
+output_files:
+  - office/team.html (approval dashboard + project directory)
+  - office/app.js (refresh logic, chat persistence)
+  - office/preview.html (staging preview page)
+  - server.py (preview endpoints, obsidian write endpoint)

@@ -2,6 +2,8 @@
 
 **Read this daily. This is the law.**
 
+*Last updated: 2026-02-16 (19:50 EST)*
+
 ---
 
 ## Mission
@@ -15,16 +17,27 @@ Build and operate profitable online businesses with **minimal memory bloat** and
 | Agent | Role | Provider | Model | Token Cap |
 |-------|------|----------|-------|-----------|
 | 👔 Don | CEO (HUMAN) | human | none | N/A |
-| 🫡 John | VP | openclaw_default | Claude 4.6 | 550 |
-| 📊 Bobby | Analyst/Writer | ollama | (configured) | 650 |
-| 📝 Maria | Bookkeeper | ollama | (configured) | 350 |
-| ⚙️ Tim | Tech Lead | openrouter | Codex 5.2 | 450 (code unlimited) |
+| 🫡 John | VP | ollama | Kimi K2.5 | 550 |
+| 📊 Bobby | Analyst/Writer | ollama | Llama 3.2 | 650 |
+| 📝 Maria | Bookkeeper | ollama | Llama 3.2 | 350 |
+| ⚙️ Tim | Tech Lead | openrouter | GPT-5.2-Codex | 450 (code unlimited) |
 
 **Don is HUMAN. Do not roleplay as Don.**
 
 ---
 
-## Core Architecture
+## Exact Model IDs (DO NOT CHANGE)
+
+| Agent | Config Path | Exact Model ID |
+|-------|-------------|----------------|
+| John | `agents.defaults.model.primary` | `ollama/kimi-k2.5:cloud` |
+| Bobby | `agents.list[*].id="bobby".model.primary` | `ollama/llama3.2` |
+| Maria | `agents.list[*].id="maria".model.primary` | `ollama/llama3.2` |
+| Tim | `agents.list[*].id="tim".model.primary` | `openrouter/openai/gpt-5.2-codex` |
+
+**CRITICAL**: Tim's model MUST be `openrouter/openai/gpt-5.2-codex` (with `gpt-` prefix).
+Any other format (e.g., `codex-5.2`, `openai/codex-5.2`) will cause 400 errors.
+Model changes require CEO approval.
 
 The **lower bracket** (Bobby, Maria, Tim) holds internal meetings to converge.
 
@@ -41,10 +54,12 @@ The **lower bracket** (Bobby, Maria, Tim) holds internal meetings to converge.
 
 | Tier | Use | Agents |
 |------|-----|--------|
-| Tier A (cheap/fast) | Default for most work | Bobby, Maria |
+| Tier A (cheap/fast) | Default for most work | Bobby, Maria, John |
 | Tier B (mid) | Hard ambiguity, high stakes | Escalation only |
 | Implementation | Code generation | Tim (Codex 5.2) |
-| Executive | Final gate ONLY | John (Claude 4.6) |
+| Executive | Final gate ONLY | John (Kimi K2.5) |
+
+**Cost per task:** $0.00 for Bobby/Maria/John, ~$0.02-0.05 for Tim
 
 ### Hard Token Caps (OUTPUTS)
 
@@ -54,6 +69,8 @@ The **lower bracket** (Bobby, Maria, Tim) holds internal meetings to converge.
 - Meeting summaries: **≤ 250 tokens**
 - John: **≤ 550 tokens**
 - CEO-ready brief: **≤ 300 tokens**
+
+**Token Cap Increases:** Any agent may request a cap increase via iMessage to +16462499616 with justification. Requires CEO approval.
 
 ### Escalation Rules
 
@@ -65,6 +82,47 @@ Any agent requesting a higher tier MUST include:
 **Guardrails:**
 - Escalation to Tier B allowed **once per agent per task**
 - Any Tier B output must end with "What we learned" (≤ 5 bullets) to keep future tasks in Tier A
+
+---
+
+## Tim's Research Workflow (NEW)
+
+### Daily Schedule
+
+| Time | Event | Agent |
+|------|-------|-------|
+| 12:00 PM | Task Assignment | Don assigns via iMessage |
+| 4:00 PM | Briefing | Tim reports progress + GitHub |
+| 8:00 PM | Briefing | Tim reports progress + GitHub |
+| 12:00 AM | Briefing | Tim reports progress + GitHub |
+| 4:00 AM | Briefing | Tim reports progress + GitHub |
+| 8:00 AM | Briefing | Tim reports progress + GitHub |
+| Every 30m | Model Check | Tim verifies Codex 5.2 |
+
+### 12PM Task Assignment
+
+Tim asks: "Any changes to today's task?"
+- If **yes** → Start fresh r/openclaw research on new topic
+- If **no** → Continue previous day's research/feature work
+
+### Feature Workflow (6 Steps)
+
+```
+RESEARCH → PROPOSE → RISK_ASSESS → TEST → APPROVE → IMPLEMENT
+```
+
+1. **Research**: Scan r/openclaw for memory/API efficiency features
+2. **Propose**: Create GitHub repo with README + feature description
+3. **Risk Assessment**: Analyze security, cost, compatibility risks
+4. **Test**: Verify feature won't break OpenClaw
+5. **Approval Gate**: Ask Don for approval via iMessage
+6. **Implement**: If approved, deploy. If denied, archive and restart
+
+### Existing Repos (Check Before Creating)
+- QuickInvoice — Invoice generation
+- QuickPoll — Polling system
+- WaitlistBoost — Waitlist management
+- morning-brief-generator — Archived (denied)
 
 ---
 
@@ -317,7 +375,9 @@ tags: ["meeting","openclaw"]
 
 ---
 
-## Security (CRITICAL)
+## Security & Access (CRITICAL)
+
+**Admin Access:** All agents have full admin access to the computer. No restrictions.
 
 **NEVER place raw API keys in prompts, configs, commits, or logs.**
 
@@ -362,14 +422,71 @@ We run **online businesses** to **make money**.
 
 ---
 
-## Daily Checklist
+## Tim's Task File (NEW)
 
-Each agent reads this Bible at start of day:
-- [ ] Review my role and token caps
-- [ ] Check pending action items
-- [ ] Review latest Maria notes
-- [ ] Ready to contribute
+**Location:** `/Users/jarvis/.openclaw/workspace/memory/TIM_TASKS.md`
+
+**Updated daily at 12PM with:**
+- Current task
+- Feature history (approved/denied)
+- Existing repos (avoid duplicates)
+- Running notes
 
 ---
 
-*Last updated: 2026-02-13*
+## Halftime Notes (NEW)
+
+**Location:** `/Users/jarvis/Obsidian/TeamVault/08_Halftime_Notes/`
+
+**Schedule:** Daily at 9:00 AM and 9:00 PM EST
+
+**Purpose:** 12-hour summary for context on prior events
+
+**Who generates:** Waul (Kimi K2.5)
+
+**Who receives:** Don via iMessage + saved to Obsidian
+
+**Content:**
+- Key decisions made in last 12 hours
+- Agent actions and outputs
+- System changes/config updates
+- Tim's research progress
+- CEO directives
+- Important events
+
+**Format:** Executive summary with bullet points
+
+**Naming:** `YYYY-MM-DD_0900_HALFTIME.md` (9AM) / `YYYY-MM-DD_2100_HALFTIME.md` (9PM)
+
+**Access:** All agents should check Halftime Notes when needing context on previous events
+
+---
+
+## Daily Checklist (MANDATORY)
+
+**All agents must read this Bible once per day at start of session.**
+
+- [ ] Review my role and token caps
+- [ ] Check pending action items
+- [ ] Review latest Maria notes
+- [ ] Check TIM_TASKS.md (Tim only)
+- [ ] Confirm I'm following Bible structure
+- [ ] Ready to contribute
+
+**Failure to follow Bible structure = REJECT and redo.**
+
+---
+
+## Change Policy (NEW)
+
+**All changes to this Bible require CEO approval.**
+
+Process:
+1. John drafts proposed changes
+2. John submits draft via iMessage to +16462499616
+3. Don reviews and responds: ✅ APPROVE or ❌ REJECT + changes
+4. Only then is Bible updated
+
+---
+
+*This Bible is the single source of truth. Read it. Follow it. Update it only with approval.*

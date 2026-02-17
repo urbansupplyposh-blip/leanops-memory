@@ -1,0 +1,28 @@
+{
+  "projects": [
+    {
+      "name": "QuickInvoice",
+      "url": "http://localhost:8090/invoice",
+      "status": "live",
+      "approved_at": "2026-02-13T00:00:00.000Z"
+    },
+    {
+      "name": "WaitlistBoost",
+      "url": "http://localhost:8090/waitlist",
+      "status": "live",
+      "approved_at": "2026-02-13T00:00:00.000Z"
+    },
+    {
+      "name": "Dark Mode Toggle",
+      "url": "http://localhost:8090/implementations/feature_99999.js",
+      "status": "live",
+      "approved_at": "2026-02-14T19:33:00.000Z"
+    },
+    {
+      "name": "Contact Form",
+      "url": "http://localhost:8090/implementations/build-contact-form.js",
+      "status": "live",
+      "approved_at": "2026-02-14T19:33:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "leanops-memory",
+  "version": "1.0.0",
+  "description": "SQLite-based memory system for Waul - structured facts with full-text search",
+  "main": "index.js",
+  "scripts": {
+    "setup": "node setup.js",
+    "extract": "node extract.js",
+    "query": "node query.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0"
+  },
+  "keywords": ["openclaw", "memory", "sqlite", "fts5"],
+  "author": "LeanOps",
+  "license": "MIT"
+}

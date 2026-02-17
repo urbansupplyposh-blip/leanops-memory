@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏰ Cron Jobs — LeanOps Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'SF Mono', Monaco, 'Segoe UI', monospace;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        
+        /* Navigation */
+        .nav {
+            display: flex;
+            gap: 0;
+            background: #151520;
+            border-bottom: 2px solid #333;
+            padding: 0 20px;
+        }
+        .nav a {
+            padding: 15px 25px;
+            color: #888;
+            text-decoration: none;
+            border-right: 1px solid #333;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .nav a:hover { background: #1a1a2a; color: #fff; }
+        .nav a.active { 
+            background: #0a0a0f; 
+            color: #00ff88;
+            border-bottom: 2px solid #00ff88;
+        }
+        .nav a.has-error::after {
+            content: '●';
+            color: #ff6b6b;
+            margin-left: 8px;
+        }
+        .nav a.has-warning::after {
+            content: '●';
+            color: #ff9800;
+            margin-left: 8px;
+        }
+        
+        /* Header */
+        .header {
+            padding: 30px;
+            border-bottom: 1px solid #333;
+        }
+        .header h1 { 
+            font-size: 1.8em; 
+            color: #00ff88; 
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header p { color: #888; }
+        
+        /* Health Summary Bar */
+        .health-bar {
+            display: flex;
+            gap: 20px;
+            padding: 20px 30px;
+            background: #111;
+            border-bottom: 1px solid #333;
+        }
+        .health-card {
+            flex: 1;
+            background: #151520;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .health-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .health-card .label {
+            color: #888;
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+        .health-card.healthy { border-color: #00ff88; }
+        .health-card.healthy .value { color: #00ff88; }
+        .health-card.warning { border-color: #ff9800; }
+        .health-card.warning .value { color: #ff9800; }
+        .health-card.error { border-color: #ff6b6b; }
+        .health-card.error .value { color: #ff6b6b; }
+        .health-card.disabled { border-color: #666; }
+        .health-card.disabled .value { color: #666; }
+        
+        .last-updated {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+            font-size: 0.85em;
+        }
+        .refresh-btn {
+            background: #333;
+            border: none;
+            color: #00ff88;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .refresh-btn:hover { background: #444; }
+        .refresh-btn.spinning { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 15px;
+            padding: 20px 30px;
+            background: #0a0a0f;
+            border-bottom: 1px solid #333;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-group label { color: #888; font-size: 0.9em; }
+        .filter-group select, .filter-group input {
+            background: #151520;
+            border: 1px solid #333;
+            color: #e0e0e0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+        .filter-group input { width: 200px; }
+        .filter-group input::placeholder { color: #555; }
+        
+        /* Jobs Table */
+        .table-container {
+            padding: 20px 30px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th {
+            text-align: left;
+            padding: 12px 15px;
+            background: #151520;
+            color: #888;
+            border-bottom: 2px solid #333;
+            font-weight: normal;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 0.5px;
+        }
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #222;
+            vertical-align: middle;
+        }
+        tr:hover { background: #111; cursor: pointer; }
+        tr.needs-attention { 
+            background: rgba(255, 107, 107, 0.1); 
+            border-left: 3px solid #ff6b6b;
+        }
+        tr.needs-attention:hover { background: rgba(255, 107, 107, 0.15); }
+        
+        /* Status Pills */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        .status-pill::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .status-pill.healthy { color: #00ff88; background: rgba(0,255,136,0.1); }
+        .status-pill.healthy::before { background: #00ff88; }
+        .status-pill.enabled { color: #00ff88; background: rgba(0,255,136,0.1); }
+        .status-pill.enabled::before { background: #00ff88; box-shadow: 0 0 5px #00ff88;}
+        .status-pill.success { color: #00ff88; background: rgba(0,255,136,0.1); }
+        .status-pill.success::before { background: #00ff88; }
+        .status-pill.running { color: #4ecdc4; background: rgba(78,205,196,0.1); }
+        .status-pill.running::before { background: #4ecdc4; animation: pulse 1s infinite; }
+        .status-pill.warning { color: #ff9800; background: rgba(255,152,0,0.1); }
+        .status-pill.warning::before { background: #ff9800; }
+        .status-pill.error { color: #ff6b6b; background: rgba(255,107,107,0.1); }
+        .status-pill.error::before { background: #ff6b6b; }
+        .status-pill.disabled { color: #666; background: rgba(102,102,102,0.1); }
+        .status-pill.disabled::before { background: #666; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Agent Avatars */
+        .agent {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .agent-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .agent-avatar.tim { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); }
+        .agent-avatar.waul { background: linear-gradient(135deg, #4ecdc4, #44b5ad); }
+        .agent-avatar.bobby { background: linear-gradient(135deg, #ffe66d, #f4d03f); }
+        .agent-avatar.maria { background: linear-gradient(135deg, #a29bfe, #9b59b6); }
+        
+        /* Schedule Info */
+        .schedule-expr {
+            font-family: inherit;
+            color: #4ecdc4;
+            font-size: 0.85em;
+        }
+        .schedule-human {
+            color: #888;
+            font-size: 0.8em;
+        }
+        
+        /* Timestamps */
+        .timestamp {
+            display: flex;
+            flex-direction: column;
+        }
+        .timestamp .time { color: #e0e0e0; }
+        .timestamp .ago { color: #666; font-size: 0.8em; }
+        
+        /* Delivery Info */
+        .delivery {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .delivery.success { color: #00ff88; }
+        .delivery.error { color: #ff6b6b; }
+        
+        /* Action Buttons */
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.8em;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #00ff88;
+            color: #0a0a0f;
+        }
+        .btn-primary:hover { background: #00cc6a; }
+        .btn-secondary {
+            background: #333;
+            color: #e0e0e0;
+        }
+        .btn-secondary:hover { background: #444; }
+        .btn-danger {
+            background: #ff6b6b;
+            color: #fff;
+        }
+        .btn-danger:hover { background: #ff4444; }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Detail Drawer */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -600px;
+            width: 600px;
+            height: 100vh;
+            background: #151520;
+            border-left: 2px solid #333;
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .drawer.open { right: 0; }
+        .drawer-header {
+            padding: 25px;
+            border-bottom: 1px solid #333;
+            background: #1a1a2a;
+        }
+        .drawer-header h2 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .drawer-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+        .drawer-close:hover { color: #fff; }
+        .drawer-body {
+            flex: 1;
+            padding: 25px;
+        }
+        .drawer-section {
+            margin-bottom: 25px;
+        }
+        .drawer-section h3 {
+            color: #888;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #222;
+        }
+        .config-item .label { color: #888; }
+        .config-item .value { color: #e0e0e0; text-align: right; }
+        
+        /* Run History */
+        .run-history {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .run-item {
+            background: #0a0a0f;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .run-item:hover { border-color: #444; }
+        .run-item .run-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .run-item.success .run-status { background: #00ff88; }
+        .run-item.error .run-status { background: #ff6b6b; }
+        .run-item.running .run-status { background: #4ecdc4; animation: pulse 1s infinite; }
+        .run-item .run-info {
+            flex: 1;
+        }
+        .run-item .run-time {
+            color: #888;
+            font-size: 0.85em;
+        }
+        .run-item .run-duration {
+            color: #666;
+            font-size: 0.8em;
+        }
+        .run-error {
+            color: #ff6b6b;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+        
+        /* Error Highlight */
+        .error-box {
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid #ff6b6b;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .error-box h4 {
+            color: #ff6b6b;
+            margin-bottom: 8px;
+        }
+        .error-box pre {
+            background: #0a0a0f;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #ff6b6b;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.visible { display: block; }
+        
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1001;
+        }
+        .toast {
+            background: #151520;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { border-color: #00ff88; }
+        .toast.error { border-color: #ff6b6b; }
+        .toast.info { border-color: #4ecdc4; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Loading State */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            color: #888;
+        }
+        .loading::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border: 2px solid #333;
+            border-top-color: #00ff88;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+        }
+        
+        /* Empty State */
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .empty-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/">🏢 Office</a>
+        <a href="/cron.html" class="active" id="cron-nav">⏰ Cron Jobs</a>
+    </nav>
+    
+    <!-- Header -->
+    <div class="header">
+        <h1>⏰ Cron Jobs</h1>
+        <p>Live monitoring for all scheduled tasks. Auto-refreshes every 30 seconds.</p>
+    </div>
+    
+    <!-- Health Summary -->
+    <div class="health-bar">
+        <div class="health-card healthy">
+            <div class="value" id="total-jobs">-</div>
+            <div class="label">Total Jobs</div>
+        </div>
+        <div class="health-card healthy">
+            <div class="value" id="healthy-jobs">-</div>
+            <div class="label">Healthy</div>
+        </div>
+        <div class="health-card warning" id="warning-card">
+            <div class="value" id="warning-jobs">-</div>
+            <div class="label">Warning</div>
+        </div>
+        <div class="health-card error" id="error-card">
+            <div class="value" id="error-jobs">-</div>
+            <div class="label">Error</div>
+        </div>
+        <div class="health-card disabled">
+            <div class="value" id="disabled-jobs">-</div>
+            <div class="label">Disabled</div>
+        </div>
+        <div class="last-updated">
+            Last updated: <span id="last-updated">-</span>
+            <button class="refresh-btn" onclick="refreshData()" id="refresh-btn">↻ Refresh</button>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="filters">
+        <div class="filter-group">
+            <label for="filter-agent">Owner:</label>
+            <select id="filter-agent" onchange="applyFilters()">
+                <option value="">All</option>
+                <option value="tim">Tim</option>
+                <option value="waul">Waul</option>
+                <option value="bobby">Bobby</option>
+                <option value="maria">Maria</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filter-status">Status:</label>
+            <select id="filter-status" onchange="applyFilters()">
+                <option value="">All</option>
+                <option value="healthy">Healthy</option>
+                <option value="running">Running</option>
+                <option value="warning">Warning</option>
+                <option value="error">Error</option>
+                <option value="disabled">Disabled</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filter-search">Search:</label>
+            <input type="text" id="filter-search" placeholder="Job name..." onkeyup="applyFilters()">
+        </div>
+    </div>
+    
+    <!-- Jobs Table -->
+    <div class="table-container">
+        <table id="jobs-table">
+            <thead>
+                <tr>
+                    <th>Health</th>
+                    <th>Job Name</th>
+                    <th>Owner</th>
+                    <th>Schedule</th>
+                    <th>Last Run</th>
+                    <th>Next Run</th>
+                    <th>Last Result</th>
+                    <th>Deliveries</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="jobs-tbody">
+                <tr><td colspan="9" class="loading">Loading jobs...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Detail Drawer -->
+    <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+    <div class="drawer" id="drawer">
+        <button class="drawer-close" onclick="closeDrawer()">×</button>
+        <div class="drawer-header" id="drawer-header">
+            <h2>Job Details</h2>
+        </div>
+        <div class="drawer-body" id="drawer-body">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+    
+    <script>
+        // State
+        let jobsData = [];
+        let runsData = [];
+        let isAdmin = true; // Would come from auth in production
+        let refreshInterval;
+        
+        // Status mapping
+        const STATUS_CONFIG = {
+            healthy: { label: 'Healthy', color: '#00ff88' },
+            enabled: { label: 'Enabled', color: '#00ff88' },
+            success: { label: 'Success', color: '#00ff88' },
+            running: { label: 'Running', color: '#4ecdc4' },
+            warning: { label: 'Warning', color: '#ff9800' },
+            error: { label: 'Error', color: '#ff6b6b' },
+            disabled: { label: 'Disabled', color: '#666' },
+            pending: { label: 'Pending', color: '#888' }
+        };
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            refreshInterval = setInterval(loadData, 30000); // Auto-refresh every 30s
+        });
+        
+        // Load data from API
+        async function loadData() {
+            try {
+                // Fetch jobs
+                const jobsRes = await fetch('/api/cron/jobs');
+                const jobsJson = await jobsRes.json();
+                jobsData = jobsJson.jobs || [];
+                
+                // Update UI
+                updateHealthSummary(jobsJson.summary);
+                renderJobsTable(jobsData);
+                updateNavBadge(jobsData);
+                
+                // Update timestamp
+                document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+            } catch (e) {
+                console.error('Failed to load data:', e);
+                showToast('Failed to load jobs: ' + e.message, 'error');
+            }
+        }
+        
+        // Refresh button
+        async function refreshData() {
+            const btn = document.getElementById('refresh-btn');
+            btn.classList.add('spinning');
+            await loadData();
+            setTimeout(() => btn.classList.remove('spinning'), 500);
+        }
+        
+        // Update health summary
+        function updateHealthSummary(summary) {
+            if (!summary) {
+                // Calculate from jobs
+                summary = {
+                    total: jobsData.length,
+                    healthy: jobsData.filter(j => j.health_status === 'healthy').length,
+                    warning: jobsData.filter(j => j.health_status === 'warning').length,
+                    error: jobsData.filter(j => j.health_status === 'error').length,
+                    disabled: jobsData.filter(j => j.health_status === 'disabled').length
+                };
+            }
+            
+            document.getElementById('total-jobs').textContent = summary.total;
+            document.getElementById('healthy-jobs').textContent = summary.healthy;
+            document.getElementById('warning-jobs').textContent = summary.warning;
+            document.getElementById('error-jobs').textContent = summary.error;
+            document.getElementById('disabled-jobs').textContent = summary.disabled;
+            
+            // Hide warning card if 0
+            document.getElementById('warning-card').style.display = summary.warning === 0 ? 'none' : 'flex';
+        }
+        
+        // Update nav badge
+        function updateNavBadge(jobs) {
+            const hasError = jobs.some(j => j.health_status === 'error');
+            const hasWarning = jobs.some(j => j.health_status === 'warning');
+            const nav = document.getElementById('cron-nav');
+            nav.classList.remove('has-error', 'has-warning');
+            if (hasError) nav.classList.add('has-error');
+            else if (hasWarning) nav.classList.add('has-warning');
+        }
+        
+        // Render jobs table
+        function renderJobsTable(jobs) {
+            const tbody = document.getElementById('jobs-tbody');
+            
+            if (jobs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="empty"><div class="empty-icon">📋</div>No jobs found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = jobs.map(job => {
+                const statusConfig = STATUS_CONFIG[job.health_status] || STATUS_CONFIG.pending;
+                const needsAttention = job.health_status === 'error' && job.name.includes('4:00 PM');
+                const deliveryClass = job.last_status === 'error' ? 'error' : 'success';
+                const deliveryCount = job.deliveries_failed > 0 
+                    ? `<span class="delivery ${deliveryClass}">${job.deliveries_attempted - job.deliveries_failed}/${job.deliveries_attempted}</span>`
+                    : job.deliveries_attempted > 0 ? '✓' : '-';
+                
+                return `
+                    <tr class="${needsAttention ? 'needs-attention' : ''}" onclick="showJobDetail('${job.id}')">
+                        <td><span class="status-pill ${job.health_status}">${statusConfig.label}</span></td>
+                        <td><strong>${escapeHtml(job.name)}</strong></td>
+                        <td>
+                            <span class="agent">
+                                <span class="agent-avatar ${job.agent_id}">${getAgentEmoji(job.agent_id)}</span>
+                                ${job.agent_id}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="schedule-expr">${job.schedule_expr}</div>
+                            <div class="schedule-human">${job.schedule_human || ''}</div>
+                        </td>
+                        <td class="timestamp">
+                            <span class="time">${job.last_run_formatted || '-'}</span>
+                            ${job.last_run_at ? `<span class="ago">${timeAgo(job.last_run_at)}</span>` : ''}
+                        </td>
+                        <td class="timestamp">
+                            <span class="time">${job.next_run_formatted || '-'}</span>
+                            ${job.next_run_at ? `<span class="ago">in ${timeUntil(job.next_run_at)}</span>` : ''}
+                        </td>
+                        <td>${job.last_status === 'error' ? '❌ Failed' : job.last_status === 'success' ? '✅ Success' : '-'}</td>
+                        <td>${deliveryCount}</td>
+                        <td class="actions" onclick="event.stopPropagation()">
+                            ${isAdmin ? `
+                                <button class="btn btn-primary" onclick="retryJob('${job.id}', event)">↻ Retry</button>
+                                <button class="btn ${job.enabled ? 'btn-danger' : 'btn-secondary'}" 
+                                        onclick="toggleJob('${job.id}', ${!job.enabled}, event)">
+                                    ${job.enabled ? 'Disable' : 'Enable'}
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // Apply filters
+        function applyFilters() {
+            const agent = document.getElementById('filter-agent').value;
+            const status = document.getElementById('filter-status').value;
+            const search = document.getElementById('filter-search').value.toLowerCase();
+            
+            let filtered = jobsData;
+            
+            if (agent) {
+                filtered = filtered.filter(j => j.agent_id === agent);
+            }
+            if (status) {
+                filtered = filtered.filter(j => j.health_status === status);
+            }
+            if (search) {
+                filtered = filtered.filter(j => j.name.toLowerCase().includes(search));
+            }
+            
+            renderJobsTable(filtered);
+        }
+        
+        // Show job detail drawer
+        async function showJobDetail(jobId) {
+            const job = jobsData.find(j => j.id === jobId);
+            if (!job) return;
+            
+            // Fetch run history
+            try {
+                const res = await fetch(`/api/cron/jobs/${jobId}/runs`);
+                const json = await res.json();
+                runsData = json.runs || [];
+            } catch (e) {
+                runsData = [];
+            }
+            
+            // Build drawer content
+            document.getElementById('drawer-header').innerHTML = `
+                <button class="drawer-close" onclick="closeDrawer()">×</button>
+                <h2>
+                    <span class="status-pill ${job.health_status}">${STATUS_CONFIG[job.health_status].label}</span>
+                    ${escapeHtml(job.name)}
+                </h2>
+            `;
+            
+            document.getElementById('drawer-body').innerHTML = `
+                ${job.health_status === 'error' && job.last_error ? `
+                    <div class="error-box">
+                        <h4>⚠️ Last Error</h4>
+                        <pre>${escapeHtml(job.last_error)}</pre>
+                    </div>
+                ` : ''}
+                
+                <div class="drawer-section">
+                    <h3>Configuration</h3>
+                    <div class="config-item">
+                        <span class="label">Schedule</span>
+                        <span class="value">${job.schedule_expr} (${job.schedule_human})</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Owner</span>
+                        <span class="value">${job.agent_id}</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Status</span>
+                        <span class="value">${job.enabled ? 'Enabled' : 'Disabled'}</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Timeout</span>
+                        <span class="value">${job.timeout_seconds}s</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Payload Type</span>
+                        <span class="value">${job.payload_type || '-'}</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Delivery</span>
+                        <span class="value">${job.delivery_channel || 'none'} ${job.delivery_target ? `→ ${job.delivery_target}` : ''}</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="label">Total Runs</span>
+                        <span class="value">${job.total_runs || 0}</span>
+                    </div>
+                </div>
+                
+                <div class="drawer-section">
+                    <h3>Recent Runs (last ${runsData.length})</h3>
+                    <div class="run-history">
+                        ${runsData.length === 0 ? '<p class="empty">No runs yet</p>' : runsData.map(run => `
+                            <div class="run-item ${run.status}">
+                                <div class="run-status"></div>
+                                <div class="run-info">
+                                    <div class="run-time">${new Date(run.started_at * 1000).toLocaleString()}</div>
+                                    ${run.error_message ? `<div class="run-error">${escapeHtml(run.error_message.substring(0, 100))}</div>` : ''}
+                                </div>
+                                <div class="run-duration">${run.duration_formatted || '-'}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                ${isAdmin ? `
+                    <div class="drawer-section">
+                        <h3>Actions</h3>
+                        <div class="actions" style="justify-content: flex-start;">
+                            <button class="btn btn-primary" onclick="retryJob('${job.id}')">↻ Retry Now</button>
+                            <button class="btn ${job.enabled ? 'btn-danger' : 'btn-secondary'}" 
+                                    onclick="toggleJob('${job.id}', ${!job.enabled})">
+                                ${job.enabled ? 'Disable' : 'Enable'} Job
+                            </button>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+            
+            document.getElementById('overlay').classList.add('visible');
+            document.getElementById('drawer').classList.add('open');
+        }
+        
+        function closeDrawer() {
+            document.getElementById('overlay').classList.remove('visible');
+            document.getElementById('drawer').classList.remove('open');
+        }
+        
+        // Retry job
+        async function retryJob(jobId, event) {
+            if (event) event.stopPropagation();
+            
+            try {
+                const res = await fetch(`/api/cron/jobs/${jobId}/retry`, { method: 'POST' });
+                const json = await res.json();
+                
+                if (json.success) {
+                    showToast('Job triggered successfully', 'success');
+                    await loadData();
+                } else {
+                    showToast(json.error || 'Failed to trigger job', 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            }
+        }
+        
+        // Toggle job
+        async function toggleJob(jobId, enabled, event) {
+            if (event) event.stopPropagation();
+            
+            try {
+                const res = await fetch(`/api/cron/jobs/${jobId}/toggle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled })
+                });
+                const json = await res.json();
+                
+                if (json.success) {
+                    showToast(`Job ${enabled ? 'enabled' : 'disabled'}`, 'success');
+                    await loadData();
+                    if (document.getElementById('drawer').classList.contains('open')) {
+                        showJobDetail(jobId);
+                    }
+                } else {
+                    showToast(json.error || 'Failed to toggle job', 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            }
+        }
+        
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = type === 'success' ? '✓ ' : type === 'error' ? '✗ ' : 'ℹ ';
+            toast.innerHTML += message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Utilities
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function getAgentEmoji(agent) {
+            const emojis = { tim: '⚙️', waul: '👔', bobby: '📊', maria: '📝' };
+            return emojis[agent] || '👤';
+        }
+        
+        function timeAgo(timestamp) {
+            const seconds = Math.floor((Date.now() / 1000) - timestamp);
+            if (seconds < 60) return 'just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+        
+        function timeUntil(timestamp) {
+            const seconds = timestamp - Math.floor(Date.now() / 1000);
+            if (seconds < 60) return 'soon';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m`;
+            const hours = Math.floor(minutes / 60);
+            return `${hours}h ${minutes % 60}m`;
+        }
+    </script>
+</body>
+</html>
